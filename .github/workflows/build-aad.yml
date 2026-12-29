@@ -49,6 +49,30 @@ jobs:
         working-directory: aad
         run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAD-v1.0-apk
+          path: aad/app/build/outputs/apk/release/*.apk
+
+      - name: Publish APK into releases/
+        run: |
+          APK=$(find aad/app/build/outputs/apk -name '*.apk' | sort | head -n 1)
+          echo "found APK: $APK" | tee -a build.log
+          find aad/app/build/outputs -type f >> build.log 2>&1 || true
+          test -n "$APK"
+          mkdir -p releases
+          cp "$APK" releases/AAD-v1.0.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/AAD-v1.0.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged, nothing to commit"
+          else
+            git commit -m "Add AAD v1.0 APK (built by GitHub Actions) [skip ci]"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
       - name: Save build log on failure
         if: failure()
         run: |
@@ -61,25 +85,5 @@ jobs:
             echo "no log to commit"
           else
             git commit -m "AAD build log [skip ci]"
-            git push origin HEAD:"$GITHUB_REF_NAME"
-          fi
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AAD-v1.0-apk
-          path: aad/app/build/outputs/apk/release/app-release.apk
-
-      - name: Publish APK into releases/
-        run: |
-          mkdir -p releases
-          cp aad/app/build/outputs/apk/release/app-release.apk releases/AAD-v1.0.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
-          git add releases/AAD-v1.0.apk
-          if git diff --cached --quiet; then
-            echo "APK unchanged, nothing to commit"
-          else
-            git commit -m "Add AAD v1.0 APK (built by GitHub Actions) [skip ci]"
             git push origin HEAD:"$GITHUB_REF_NAME"
           fi
