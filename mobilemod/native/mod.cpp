@@ -38,7 +38,7 @@ using Il2CppString = void;
 
 // ---- il2cpp API function pointers ----
 typedef Il2CppDomain* (*il2cpp_domain_get_t)();
-typedef const Il2CppAssembly** (*il2cpp_domain_get_assemblies_t)(size_t*);
+typedef const Il2CppAssembly** (*il2cpp_domain_get_assemblies_t)(Il2CppDomain*, size_t*);
 typedef const Il2CppImage* (*il2cpp_assembly_get_image_t)(const Il2CppAssembly*);
 typedef const char* (*il2cpp_image_get_name_t)(const Il2CppImage*);
 typedef Il2CppClass* (*il2cpp_class_from_name_t)(const Il2CppImage*, const char*, const char*);
