@@ -37,18 +37,88 @@ def is_signature(name):
 # name -> (data, compress_type)
 entries = {}
 
+def scan_local_entries(apk_path):
+    """Recover entries by walking local file headers (for zips missing a
+    central directory, e.g. split_config.arm64_v8a.apk as extracted on-device).
+    Returns list of (name, raw_data, compress_type)."""
+    data = open(apk_path, "rb").read()
+    out = []
+    off = 0
+    while off + 30 <= len(data):
+        sig = data[off:off + 4]
+        if sig == b"PK\x01\x02" or sig == b"PK\x05\x06":
+            break
+        if sig != b"PK\x03\x04":
+            if data[off:].strip(b"\x00") == b"":
+                print(f"  scan: trailing zero padding at {off}")
+                break
+            nxt = data.find(b"PK\x03\x04", off + 1)
+            print(f"  scan: bad sig {sig!r} at {off}, resync to {nxt}")
+            if nxt < 0:
+                break
+            off = nxt
+            continue
+        (_sig, _ver, flags, method, _mt, _md, crc, csize, _usize,
+         nlen, elen) = struct.unpack_from("<IHHHHHIIIHH", data, off)
+        name = data[off + 30:off + 30 + nlen].decode("utf-8", "replace")
+        dstart = off + 30 + nlen + elen
+        if flags & 0x08:
+            search = dstart
+            dend = None
+            advance = None
+            while search < len(data):
+                cands = [(data.find(sg, search), sg) for sg in (b"PK\x07\x08", b"PK\x03\x04", b"PK\x01\x02", b"PK\x05\x06")]
+                cands = [(pp, sg) for pp, sg in cands if pp >= 0]
+                if not cands:
+                    break
+                pos, sg = min(cands)
+                dend = pos
+                advance = pos + 16 if sg == b"PK\x07\x08" else pos
+                break
+            if dend is None:
+                print(f"  scan: cannot find end of entry {name}")
+                break
+            comp = data[dstart:dend]
+            off = advance
+        else:
+            comp = data[dstart:dstart + csize]
+            if len(comp) < csize:
+                print(f"  scan: truncated entry {name} ({len(comp)}/{csize} bytes)")
+            off = dstart + csize
+        try:
+            if method == 0:
+                raw = comp
+            elif method == 8:
+                raw = zlib.decompress(comp, -15)
+            else:
+                print(f"  scan: unsupported method {method} for {name}")
+                continue
+        except Exception as e:
+            print(f"  scan: decompress failed for {name}: {e}")
+            continue
+        if crc and (binascii.crc32(raw) & 0xFFFFFFFF) != crc:
+            print(f"  scan: CRC mismatch for {name}")
+        out.append((name, raw, method))
+    return out
+
+
 def add_from(apk_path, skip_manifest_and_resources):
-    with zipfile.ZipFile(apk_path) as zf:
-        for info in zf.infolist():
-            name = info.filename
-            if name.endswith("/"):
-                continue
-            if is_signature(name):
-                continue
-            if skip_manifest_and_resources and name in ("AndroidManifest.xml", "resources.arsc"):
-                continue
-            entries[name] = (zf.read(name), info.compress_type)
-    print(f"added entries from {apk_path}")
+    try:
+        zf = zipfile.ZipFile(apk_path)
+        items = [(i.filename, zf.read(i.filename), i.compress_type) for i in zf.infolist()]
+        zf.close()
+    except Exception as e:
+        print(f"  zipfile failed ({e}); falling back to local-header scan")
+        items = scan_local_entries(apk_path)
+    for name, data_bytes, compress_type in items:
+        if name.endswith("/"):
+            continue
+        if is_signature(name):
+            continue
+        if skip_manifest_and_resources and name in ("AndroidManifest.xml", "resources.arsc"):
+            continue
+        entries[name] = (data_bytes, compress_type)
+    print(f"added {len(items)} entries from {apk_path}")
 
 # splits first (lowest priority), base second (overwrites), then patches
 for split in args.split:
