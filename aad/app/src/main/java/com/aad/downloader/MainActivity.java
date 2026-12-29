@@ -260,7 +260,7 @@ public class MainActivity extends Activity {
     // ---------- export workers ----------
 
     private interface ExportTask {
-        Object run() throws Exception;
+        void run() throws Exception;
     }
 
     private void exportAsync(ExportTask task, String doneMessage) {

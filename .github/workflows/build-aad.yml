@@ -47,7 +47,22 @@ jobs:
 
       - name: Build release APK
         working-directory: aad
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          mkdir -p releases
+          cp build.log releases/aad-build.log || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/aad-build.log
+          if git diff --cached --quiet; then
+            echo "no log to commit"
+          else
+            git commit -m "AAD build log [skip ci]"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
