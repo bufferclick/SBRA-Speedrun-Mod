@@ -56,18 +56,30 @@
              504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
 using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
--rwxr-xr-x 1 runner runner 1405648 Dec 29 22:21 work/libsbramod.so
--rw-r--r-- 1 runner runner 17504 Dec 29 22:21 work/classes4.dex
+-rwxr-xr-x 1 runner runner 1405648 Dec 29 22:23 work/libsbramod.so
+-rw-r--r-- 1 runner runner 17504 Dec 29 22:23 work/classes4.dex
 patching classes2.dex
+inserted hook after line 145: invoke-static {p0}, Lcom/sbramod/ModMenu;->attach(Landroid/app/Activity;)V
+wrote work/patched_classes.dex (replaces classes2.dex)
 Traceback (most recent call last):
-  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/patch_dex.py", line 38, in <module>
-    subprocess.run(
-  File "/usr/lib/python3.14/subprocess.py", line 555, in run
-    with Popen(*popenargs, **kwargs) as process:
-  File "/usr/lib/python3.14/subprocess.py", line 1039, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-  File "/usr/lib/python3.14/subprocess.py", line 1875, in _execute_child
-    self._posix_spawn(args, executable, env, restore_signals, close_fds,
-  File "/usr/lib/python3.14/subprocess.py", line 1819, in _posix_spawn
-    self.pid = os.posix_spawn(executable, args, env, **kwargs)
-FileNotFoundError: [Errno 2] No such file or directory: 'tools_dl/baksmali.jar'
+  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 22, in <module>
+    p = argparse.ArgumentParser()
+  File "/usr/lib/python3.14/argparse.py", line 1927, in __init__
+    self.add_argument(
+  File "/usr/lib/python3.14/argparse.py", line 1568, in add_argument
+    formatter = self._get_validation_formatter()
+  File "/usr/lib/python3.14/argparse.py", line 2752, in _get_validation_formatter
+    self._cached_formatter = self._get_formatter()
+  File "/usr/lib/python3.14/argparse.py", line 2744, in _get_formatter
+    formatter = self.formatter_class(prog=self.prog)
+  File "/usr/lib/python3.14/argparse.py", line 193, in __init__
+    self._set_color(color)
+  File "/usr/lib/python3.14/argparse.py", line 211, in _set_color
+    from _colorize import can_colorize, decolor, get_theme
+  File "/usr/lib/python3.14/_colorize.py", line 5, in <module>
+    from dataclasses import dataclass, field, Field
+  File "/usr/lib/python3.14/dataclasses.py", line 5, in <module>
+    import inspect
+  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/inspect.py", line 18, in <module>
+    for name in sorted(os.listdir(mobile_dir)):
+FileNotFoundError: [Errno 2] No such file or directory: '--base'
