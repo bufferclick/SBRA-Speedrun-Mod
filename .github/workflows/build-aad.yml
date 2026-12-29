@@ -1,0 +1,70 @@
+name: Build AAD APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/2a5204c8-sbra-speedrun-mod
+    paths:
+      - 'aad/**'
+      - '.github/workflows/build-aad.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-aad
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Gradle wrapper
+        working-directory: aad
+        run: |
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+
+      - name: Build release APK
+        working-directory: aad
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAD-v1.0-apk
+          path: aad/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish APK into releases/
+        run: |
+          mkdir -p releases
+          cp aad/app/build/outputs/apk/release/app-release.apk releases/AAD-v1.0.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/AAD-v1.0.apk
+          if git diff --cached --quiet; then
+            echo "APK unchanged, nothing to commit"
+          else
+            git commit -m "Add AAD v1.0 APK (built by GitHub Actions) [skip ci]"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
