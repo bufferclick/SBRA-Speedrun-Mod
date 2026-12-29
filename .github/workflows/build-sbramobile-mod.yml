@@ -54,6 +54,7 @@ jobs:
       - name: Build native mod library
         run: |
           set -e
+          exec > >(tee -a build.log) 2>&1
           NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* | sort | tail -1)
           CXX="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
           echo "using $CXX"
@@ -64,6 +65,7 @@ jobs:
       - name: Build Java overlay dex
         run: |
           set -e
+          exec > >(tee -a build.log) 2>&1
           mkdir -p work/classes work/moddex
           javac -source 11 -target 11 -nowarn \
             -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
@@ -95,6 +97,7 @@ jobs:
       - name: Zipalign and sign
         run: |
           set -e
+          exec > >(tee -a build.log) 2>&1
           BT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p dist
           "$BT/zipalign" -p -f 4096 work/unsigned.apk work/aligned.apk
