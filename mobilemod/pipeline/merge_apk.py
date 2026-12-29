@@ -32,7 +32,7 @@ args = p.parse_args()
 SIG_SUFFIXES = (".SF", ".RSA", ".DSA", ".EC")
 
 def is_signature(name):
-    return name.startswith("META-INF/") and name.upper().endswith(SIG_SUFFIXES) + ("META-INF/MANIFEST.MF",)
+    return name.startswith("META-INF/") and name.upper().endswith(SIG_SUFFIXES + ("META-INF/MANIFEST.MF",))
 
 # name -> (data, compress_type)
 entries = {}
