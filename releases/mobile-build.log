@@ -56,21 +56,21 @@
              504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
 using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
--rwxr-xr-x 1 runner runner 1405648 Dec 29 22:25 work/libsbramod.so
--rw-r--r-- 1 runner runner 17504 Dec 29 22:25 work/classes4.dex
+-rwxr-xr-x 1 runner runner 1405648 Dec 29 22:28 work/libsbramod.so
+-rw-r--r-- 1 runner runner 17504 Dec 29 22:28 work/classes4.dex
 patching classes2.dex
 inserted hook after line 145: invoke-static {p0}, Lcom/sbramod/ModMenu;->attach(Landroid/app/Activity;)V
 wrote work/patched_classes.dex (replaces classes2.dex)
+  zipfile failed (File is not a zip file); falling back to local-header scan
+  scan: bad sig b'\x00\x00\x00\x00' at 17708824, resync to -1
 Traceback (most recent call last):
-  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 55, in <module>
+  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 125, in <module>
     add_from(split, skip_manifest_and_resources=True)
     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 41, in add_from
-    with zipfile.ZipFile(apk_path) as zf:
-         ~~~~~~~~~~~~~~~^^^^^^^^^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1471, in __init__
-    self._RealGetContents()
-    ~~~~~~~~~~~~~~~~~~~~~^^
-  File "/usr/lib/python3.14/zipfile/__init__.py", line 1538, in _RealGetContents
-    raise BadZipFile("File is not a zip file")
-zipfile.BadZipFile: File is not a zip file
+  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 116, in add_from
+    if is_signature(name):
+       ~~~~~~~~~~~~^^^^^^
+  File "/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/mobilemod/pipeline/merge_apk.py", line 35, in is_signature
+    return name.startswith("META-INF/") and name.upper().endswith(SIG_SUFFIXES) + ("META-INF/MANIFEST.MF",)
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for +: 'bool' and 'tuple'
