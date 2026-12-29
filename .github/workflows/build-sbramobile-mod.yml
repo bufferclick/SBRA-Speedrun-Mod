@@ -1,0 +1,164 @@
+name: Build SBRA Mobile Mod APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/2a5204c8-sbra-speedrun-mod
+    paths:
+      - 'SBRAmobile/**'
+      - 'mobilemod/**'
+      - '.github/workflows/build-sbramobile-mod.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-sbramobile-mod
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with LFS splits)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Inspect mobile APKs
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/inspect.py SBRAmobile inspect.txt 2>&1 | tee -a build.log
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 ndk;26.1.10909125'
+
+      - name: Download smali tools
+        run: |
+          set -e
+          mkdir -p tools_dl work
+          dl() { curl -fL -o "$1" "$2" || curl -fL -o "$1" "$3"; }
+          dl tools_dl/baksmali.jar \
+            https://github.com/JesusFreke/smali/releases/download/v3.0.3/baksmali-3.0.3-fat.jar \
+            https://github.com/JesusFreke/smali/releases/download/v2.5.2/baksmali-2.5.2-fat.jar
+          dl tools_dl/smali.jar \
+            https://github.com/JesusFreke/smali/releases/download/v3.0.3/smali-3.0.3-fat.jar \
+            https://github.com/JesusFreke/smali/releases/download/v2.5.2/smali-2.5.2-fat.jar
+          ls -la tools_dl
+
+      - name: Build native mod library
+        run: |
+          set -e
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* | sort | tail -1)
+          CXX="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          echo "using $CXX"
+          "$CXX" -O2 -fPIC -shared -static-libstdc++ \
+            -o work/libsbramod.so mobilemod/native/mod.cpp -llog -ldl
+          ls -la work/libsbramod.so
+
+      - name: Build Java overlay dex
+        run: |
+          set -e
+          mkdir -p work/classes work/moddex
+          javac -source 11 -target 11 -nowarn \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d work/classes mobilemod/java/com/sbramod/ModMenu.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
+            --output work/moddex $(find work/classes -name '*.class')
+          mv work/moddex/classes.dex work/classes4.dex
+          ls -la work/classes4.dex
+
+      - name: Patch UnityPlayerActivity dex
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/patch_dex.py SBRAmobile/base.apk \
+            tools_dl/baksmali.jar tools_dl/smali.jar work 2>&1 | tee -a build.log
+
+      - name: Merge splits and inject mod
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/merge_apk.py \
+            --base SBRAmobile/base.apk \
+            --split SBRAmobile/split_config.arm64_v8a.apk \
+            --split SBRAmobile/split_UnityDataAssetPack.apk \
+            --patched-dex-name "$(cat work/patched_dex_name.txt)" \
+            --patched-dex work/patched_classes.dex \
+            --extra-dex work/classes4.dex \
+            --native-lib work/libsbramod.so \
+            --out work/unsigned.apk 2>&1 | tee -a build.log
+
+      - name: Zipalign and sign
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p dist
+          "$BT/zipalign" -p -f 4096 work/unsigned.apk work/aligned.apk
+          keytool -genkeypair -v \
+            -keystore work/signing.keystore -alias sbramod \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=SBRA Mod Mobile,O=SBRA,C=US"
+          "$BT/apksigner" sign \
+            --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
+            --out dist/SchoolBoyRunaway-Mobile-Mod.apk work/aligned.apk
+          "$BT/apksigner" verify --verbose dist/SchoolBoyRunaway-Mobile-Mod.apk
+          ls -la dist/
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbramobile-mod-v1
+          name: SBRA Mobile Mod v1
+          body: |
+            SchoolBoy Runaway (Android, IL2CPP) with the Schoolboy Speedrun Tool mobile port injected and re-signed.
+
+            **Install:** download the APK below on your phone and open it (allow installs from browser/files). Note: this is signed with a modding key, so it will NOT install over a Play Store copy of the game — uninstall the original first (or just install alongside if Android allows the same package name... it won't; uninstall the store version first).
+
+            **Mod UI:**
+            - The **MOD** button only shows in the main menu or pause menu. Tap it for the centered mod panel.
+            - While playing, on-screen buttons (timer + Restart) are shown — drag them anywhere, positions are remembered.
+            - Panel: practice mode, timer on/off, in-game buttons on/off, FPS 240 unlock, item preset (stored), Restart now, Close.
+
+            Built by GitHub Actions: base + splits merged, UnityPlayerActivity patched, overlay dex + native IL2CPP bridge injected, zipaligned and re-signed.
+          files: dist/SchoolBoyRunaway-Mobile-Mod.apk
+          fail_on_unmatched_files: true
+
+      - name: Publish diagnostics
+        if: always()
+        run: |
+          mkdir -p releases
+          cp inspect.txt releases/mobile-inspect.txt 2>/dev/null || true
+          tail -n 300 build.log > releases/mobile-build.log 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/mobile-inspect.txt releases/mobile-build.log
+          if git diff --cached --quiet; then
+            echo "no diagnostics to commit"
+          else
+            git commit -m "Mobile mod CI diagnostics [skip ci]"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          mkdir -p releases
+          cp build.log releases/mobile-build-failure.log || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/mobile-build-failure.log
+          if git diff --cached --quiet; then
+            echo "no log to commit"
+          else
+            git commit -m "Mobile mod build failure log [skip ci]"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
