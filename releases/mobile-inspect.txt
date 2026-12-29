@@ -32,3 +32,15 @@
             32  stamp-cert-sha256
 === split_config.arm64_v8a.apk (17717045 bytes)
   not a zip: File is not a zip file
+  head64 hex: 504b030400000000080021082102de95b123da0100002404000013000000416e64726f69644d616e69666573742e786d6c7592cf4e135114c6bfdb19e850500b
+  tail64 hex: 0331e20254291ceac68da2cbdd57614c64694575355392949a3438c766d67ffd51be010000000000000000000000000000000000000000000000000000000000
+  file: SBRAmobile/split_config.arm64_v8a.apk: Android package (APK), with AndroidManifest.xml
+  unzip -l stdout:
+    Archive:  SBRAmobile/split_config.arm64_v8a.apk
+  unzip -l stderr:
+      End-of-central-directory signature not found.  Either this file is not
+      a zipfile, or it constitutes one disk of a multi-part archive.  In the
+      latter case the central directory and zipfile comment will be found on
+      the last disk(s) of this archive.
+    unzip:  cannot find zipfile directory in one of SBRAmobile/split_config.arm64_v8a.apk or
+            SBRAmobile/split_config.arm64_v8a.apk.zip, and cannot find SBRAmobile/split_config.arm64_v8a.apk.ZIP, period.
