@@ -55,3 +55,8 @@
             2172 (comp         1896) META-INF/BNDLTOOL.RSA
              504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
+using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
+mobilemod/native/mod.cpp:162:66: error: too many arguments to function call, expected 1, have 2
+  162 |     const Il2CppAssembly** assemblies = g_get_assemblies(domain, &count);
+      |                                         ~~~~~~~~~~~~~~~~         ^~~~~~
+1 error generated.
