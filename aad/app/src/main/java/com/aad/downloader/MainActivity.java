@@ -253,7 +253,6 @@ public class MainActivity extends Activity {
             send.putExtra(Intent.EXTRA_SUBJECT, item.label + " (" + item.packageName + ")");
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             runOnUiThread(() -> startActivity(Intent.createChooser(send, "Send " + file.getName())));
-            return null;
         }, null);
     }
 

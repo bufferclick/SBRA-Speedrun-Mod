@@ -47,7 +47,9 @@ jobs:
 
       - name: Build release APK
         working-directory: aad
-        run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
