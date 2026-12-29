@@ -42,20 +42,14 @@ jobs:
         with:
           packages: 'platforms;android-35 build-tools;35.0.0 ndk;26.1.10909125'
 
-      - name: Download smali tools
+      - name: Install smali tools
         run: |
           set -e
-          mkdir -p tools_dl work
-          dl() { curl -fL -o "$1" "$2" || curl -fL -o "$1" "$3"; }
-          dl tools_dl/baksmali.jar \
-            https://repo1.maven.org/maven2/org/smali/baksmali/3.0.3/baksmali-3.0.3-fat.jar \
-            https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2-fat.jar
-          dl tools_dl/smali.jar \
-            https://repo1.maven.org/maven2/org/smali/smali/3.0.3/smali-3.0.3-fat.jar \
-            https://repo1.maven.org/maven2/org/smali/smali/2.5.2/smali-2.5.2-fat.jar
-          ls -la tools_dl
-          java -jar tools_dl/baksmali.jar --help | head -3
-          java -jar tools_dl/smali.jar --help | head -3
+          sudo apt-get update -y
+          sudo apt-get install -y libsmali-java
+          which baksmali smali
+          baksmali --help | head -3
+          smali --help | head -3
 
       - name: Build native mod library
         run: |
@@ -109,6 +103,16 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android -keypass android \
             -dname "CN=SBRA Mod Mobile,O=SBRA,C=US"
+          "$BT/apksigner" sign \
+            --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
+            --out dist/SchoolBoyRunaway-Mobile-Mod.apk work/aligned.apk
+          "$BT/apksigner" verify --verbose dist/SchoolBoyRunaway-Mobile-Mod.apk
+          ls -la dist/
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbramobile=SBRA Mod Mobile,O=SBRA,C=US"
           "$BT/apksigner" sign \
             --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
             --out dist/SchoolBoyRunaway-Mobile-Mod.apk work/aligned.apk

@@ -13,8 +13,8 @@ import sys
 import zipfile
 
 base_apk = sys.argv[1]
-baksmali_jar = sys.argv[2]
-smali_jar = sys.argv[3]
+baksmali_cmd = sys.argv[2]
+smali_cmd = sys.argv[3]
 workdir = sys.argv[4]
 os.makedirs(workdir, exist_ok=True)
 

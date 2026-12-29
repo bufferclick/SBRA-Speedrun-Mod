@@ -44,6 +44,22 @@ for name in sorted(os.listdir(mobile_dir)):
             log("  unzip -l stderr:\n" + "\n".join("    " + l for l in out2.stderr.splitlines()[:10]))
         except Exception as e2:
             log(f"  diag failed: {e2}")
+        # lightweight local-header scan (names + sizes only)
+        try:
+            import struct as _st
+            data = open(path, "rb").read()
+            off = 0
+            scanned = []
+            while off + 30 <= len(data) and data[off:off + 4] == b"PK\x03\x04":
+                (_s, _v, _f, _m, _mt, _md, _c, csize, usize, nlen, elen) = _st.unpack_from("<IHHHHHIIIHH", data, off)
+                nm = data[off + 30:off + 30 + nlen].decode("utf-8", "replace")
+                scanned.append((nm, usize, csize))
+                off = off + 30 + nlen + elen + csize
+            log(f"  local-header scan: {len(scanned)} entries, ends at offset {off}/{len(data)}")
+            for nm, usize, csize in scanned:
+                log(f"    {usize:12d} (comp {csize:12d}) {nm}")
+        except Exception as e3:
+            log(f"  scan failed: {e3}")
         continue
     infos = zf.infolist()
     log(f"  entries: {len(infos)}")

@@ -14,7 +14,10 @@ Split entries win nothing: base wins on conflicts, then the patched dex,
 then our extra dex + native lib. Signature files and split manifests are dropped.
 """
 import argparse
+import binascii
+import struct
 import zipfile
+import zlib
 
 p = argparse.ArgumentParser()
 p.add_argument("--base", required=True)
