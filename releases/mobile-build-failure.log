@@ -44,4 +44,14 @@
       the last disk(s) of this archive.
     unzip:  cannot find zipfile directory in one of SBRAmobile/split_config.arm64_v8a.apk or
             SBRAmobile/split_config.arm64_v8a.apk.zip, and cannot find SBRAmobile/split_config.arm64_v8a.apk.ZIP, period.
+  local-header scan: 9 entries, ends at offset 17708824/17717045
+            1060 (comp          474) AndroidManifest.xml
+          843152 (comp       245881) lib/arm64-v8a/libapplovin-native-crash-reporter.so
+        33894640 (comp      9250591) lib/arm64-v8a/libil2cpp.so
+            6728 (comp         2550) lib/arm64-v8a/libmain.so
+        18658168 (comp      8206243) lib/arm64-v8a/libunity.so
+              32 (comp           35) stamp-cert-sha256
+             612 (comp          365) META-INF/BNDLTOOL.SF
+            2172 (comp         1896) META-INF/BNDLTOOL.RSA
+             504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
