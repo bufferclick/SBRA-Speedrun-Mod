@@ -95,6 +95,12 @@ jobs:
             --native-lib work/libsbramod.so \
             --out work/unsigned.apk 2>&1 | tee -a build.log
 
+      - name: Rename bundle ID
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/rename_package.py work/unsigned.apk \
+            com.LinkedSquad.SchoolBoyRunaway com.sbramobile.schoolboy.runaway 2>&1 | tee -a build.log
+
       - name: Zipalign and sign
         run: |
           set -e
@@ -116,12 +122,14 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile-mod-v1
-          name: SBRA Mobile Mod v1
+          tag_name: sbramobile-mod-v2
+          name: SBRA Mobile Mod v2
           body: |
             SchoolBoy Runaway (Android, IL2CPP) with the Schoolboy Speedrun Tool mobile port injected and re-signed.
 
-            **Install:** download the APK below on your phone and open it (allow installs from browser/files). Note: this is signed with a modding key, so it will NOT install over a Play Store copy of the game — uninstall the original first (or just install alongside if Android allows the same package name... it won't; uninstall the store version first).
+            **Bundle ID:** `com.sbramobile.schoolboy.runaway` (changed from the original `com.LinkedSquad.SchoolBoyRunaway`), so this modded build installs **alongside** the original game — you'll have two icons, saves/settings are separate.
+
+            **Install:** download the APK below on your phone and open it (allow installs from browser/files). No need to uninstall the original game.
 
             **Mod UI:**
             - The **MOD** button only shows in the main menu or pause menu. Tap it for the centered mod panel.
