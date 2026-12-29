@@ -112,16 +112,6 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile=SBRA Mod Mobile,O=SBRA,C=US"
-          "$BT/apksigner" sign \
-            --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
-            --out dist/SchoolBoyRunaway-Mobile-Mod.apk work/aligned.apk
-          "$BT/apksigner" verify --verbose dist/SchoolBoyRunaway-Mobile-Mod.apk
-          ls -la dist/
-
-      - name: Publish GitHub Release with APK
-        uses: softprops/action-gh-release@v2
-        with:
           tag_name: sbramobile-mod-v1
           name: SBRA Mobile Mod v1
           body: |
