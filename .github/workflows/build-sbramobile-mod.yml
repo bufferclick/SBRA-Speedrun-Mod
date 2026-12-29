@@ -55,6 +55,7 @@ jobs:
         run: |
           set -e
           exec > >(tee -a build.log) 2>&1
+          mkdir -p work
           NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* | sort | tail -1)
           CXX="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
           echo "using $CXX"
