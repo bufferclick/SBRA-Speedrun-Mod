@@ -30,6 +30,20 @@ for name in sorted(os.listdir(mobile_dir)):
         zf = zipfile.ZipFile(path)
     except Exception as e:
         log(f"  not a zip: {e}")
+        with open(path, "rb") as f:
+            head = f.read(64)
+            f.seek(max(0, size - 64))
+            tail = f.read(64)
+        log(f"  head64 hex: {head.hex()}")
+        log(f"  tail64 hex: {tail.hex()}")
+        try:
+            out = subprocess.run(["file", path], capture_output=True, text=True, timeout=30)
+            log(f"  file: {out.stdout.strip()}")
+            out2 = subprocess.run(["unzip", "-l", path], capture_output=True, text=True, timeout=60)
+            log("  unzip -l stdout:\n" + "\n".join("    " + l for l in out2.stdout.splitlines()[:25]))
+            log("  unzip -l stderr:\n" + "\n".join("    " + l for l in out2.stderr.splitlines()[:10]))
+        except Exception as e2:
+            log(f"  diag failed: {e2}")
         continue
     infos = zf.infolist()
     log(f"  entries: {len(infos)}")
