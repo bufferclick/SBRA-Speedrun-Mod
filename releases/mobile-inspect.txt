@@ -1,0 +1,34 @@
+=== base.apk (30438138 bytes)
+  entries: 588
+       8538924  classes2.dex
+       8408839  assets/bin/Data/data.unity3d
+       7647824  classes.dex
+       5312540  assets/bin/Data/Managed/Metadata/global-metadata.dat
+       1944072  classes3.dex
+       1121184  assets/bin/Data/unity default resources
+        861122  assets/iads/index.js
+        566126  assets/iads/sdk_controller.min.gz.js
+        337563  assets/bin/Data/Managed/Resources/mscorlib.dll-resources.dat
+        322644  resources.arsc
+         70890  res/raw/omid_session_client_v1_6_2.js
+         69250  META-INF/BNDLTOOL.SF
+         69123  META-INF/MANIFEST.MF
+         68100  assets/ad-viewer/omid-session-client-v1.js
+         59603  res/mipmap-xxxhdpi-v4/app_icon.png
+  dex classes.dex: UnityPlayerActivity=no size=7647824
+  dex classes2.dex: UnityPlayerActivity=YES size=8538924
+  dex classes3.dex: UnityPlayerActivity=no size=1944072
+=== split_UnityDataAssetPack.apk (212214519 bytes)
+  entries: 10
+     141855132  assets/bin/Data/datapack.unity3d
+      68671927  assets/bin/Data/sharedassets1.resource
+       1537568  assets/bin/Data/sharedassets2.resource
+        128160  assets/bin/Data/sharedassets4.resource
+          2172  META-INF/BNDLTOOL.RSA
+          1824  assets/bin/Data/resources.resource
+          1648  AndroidManifest.xml
+           720  META-INF/BNDLTOOL.SF
+           612  META-INF/MANIFEST.MF
+            32  stamp-cert-sha256
+=== split_config.arm64_v8a.apk (17717045 bytes)
+  not a zip: File is not a zip file
