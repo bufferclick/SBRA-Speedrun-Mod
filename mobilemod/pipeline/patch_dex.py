@@ -36,7 +36,7 @@ print(f"patching {target_dex_name}")
 
 smali_dir = os.path.join(workdir, "smali_out")
 subprocess.run(
-    ["java", "-jar", baksmali_jar, "disassemble", os.path.join(workdir, "src.dex"), "-o", smali_dir],
+    [baksmali_cmd, "disassemble", os.path.join(workdir, "src.dex"), "-o", smali_dir],
     check=True,
 )
 
@@ -75,7 +75,7 @@ print(f"inserted hook after line {insert_after + 1}: {hook.strip()}")
 
 patched = os.path.join(workdir, "patched_classes.dex")
 subprocess.run(
-    ["java", "-jar", smali_jar, "assemble", smali_dir, "-o", patched],
+    [smali_cmd, "assemble", smali_dir, "-o", patched],
     check=True,
 )
 with open(os.path.join(workdir, "patched_dex_name.txt"), "w") as f:
