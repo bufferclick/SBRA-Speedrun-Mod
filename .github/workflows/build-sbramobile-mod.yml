@@ -80,7 +80,7 @@ jobs:
         run: |
           set -o pipefail
           python3 mobilemod/pipeline/patch_dex.py SBRAmobile/base.apk \
-            tools_dl/baksmali.jar tools_dl/smali.jar work 2>&1 | tee -a build.log
+            baksmali smali work 2>&1 | tee -a build.log
 
       - name: Merge splits and inject mod
         run: |
