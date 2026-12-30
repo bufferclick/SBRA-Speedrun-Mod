@@ -6,14 +6,17 @@
     (BepInEx/plugins/SchoolBoyMod.dll) and needs the game's own Unity assemblies
     only as compile-time references - they are never shipped or modified.
 
-    Built by .github/workflows/build-pc-extras.yml (dotnet build, netstandard2.0).
+    Built by .github/workflows/build-pc-extras.yml (dotnet build, netstandard2.1).
     Reference assemblies live in pcmod/refs/ and come from the player's own folder.
   -->
 
   <PropertyGroup>
-    <!-- netstandard2.0: the safest common denominator for Unity's Mono runtime with
-         BepInEx 5, and nothing in the plugin needs a newer API surface. -->
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- netstandard2.1 is required, not a preference: the player's UnityEngine.CoreModule
+         is compiled against netstandard 2.1, and referencing it from a netstandard2.0
+         project fails with CS1705. Unity 2022.3's Mono ships the 2.1 netstandard facade,
+         and the game's own assemblies reference netstandard 2.1 too, so the plugin loads
+         in exactly the same context. Do not downgrade this. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>SBRA.SpeedrunExtras</AssemblyName>
     <RootNamespace>SbraSpeedrunExtras</RootNamespace>
     <LangVersion>9.0</LangVersion>
