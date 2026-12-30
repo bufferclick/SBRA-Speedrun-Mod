@@ -1,12 +1,12 @@
 name: Emulator test SBRA mobile APK
 
 # Installs the published sbramobile-mod-v5 APK on a GitHub-hosted Android
-# emulator (arm64-v8a google_apis -- native arch for the game, no ARM
-# translation), launches it, and commits screenshots + logs to emutest/
-# on this branch for review. The emulator is managed manually (no emulator
-# action) so boot problems produce diagnostics instead of opaque timeouts.
-# NOTE: arm64 system images on x86 runners boot under pure QEMU emulation
-# (no KVM possible), so allow generous waits.
+# emulator and launches it, committing screenshots + logs to emutest/ for
+# review. Runs on an ARM64 GitHub runner with an arm64-v8a system image
+# (native arch for the game; current QEMU2 refuses arm64 images on x86_64
+# hosts, and x86_64 images need ARM binary translation which crashes many
+# Unity/IL2CPP games). The emulator is managed manually so boot problems
+# produce diagnostics instead of opaque timeouts.
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 100
     steps:
       - name: Checkout
@@ -41,7 +41,7 @@ jobs:
           ls -la work
           sha256sum work/*.apk | tee emutest/apk-sha256.txt
 
-      - name: Enable KVM acceleration (x86 images only; harmless for arm64)
+      - name: Enable KVM acceleration
         run: |
           set +e
           ls -la /dev/kvm >> emutest/boot.txt 2>&1
@@ -49,6 +49,7 @@ jobs:
           sudo udevadm control --reload-rules >> emutest/boot.txt 2>&1
           sudo udevadm trigger --name-match=kvm >> emutest/boot.txt 2>&1
           ls -la /dev/kvm >> emutest/boot.txt 2>&1
+          uname -m >> emutest/boot.txt 2>&1
 
       - name: Set up Android SDK + emulator + system image
         uses: android-actions/setup-android@v3
@@ -92,7 +93,7 @@ jobs:
           echo "APK=$APK" | tee emutest/env.txt
           adb shell getprop ro.build.version.release >> emutest/env.txt 2>&1
           adb shell getprop ro.product.cpu.abi >> emutest/env.txt 2>&1
-          adb install -r -t -d "$APK" > emutest/install.txt 2>&1
+          timeout 900 adb install -r -t -d "$APK" > emutest/install.txt 2>&1
           echo "install exit=$?" >> emutest/install.txt
           cat emutest/install.txt
           adb shell pm list packages | grep -i sbramobile > emutest/packages.txt 2>&1
@@ -105,28 +106,37 @@ jobs:
           adb shell am start -W -n "$ACT" > emutest/launch.txt 2>&1
           echo "launch exit=$?" >> emutest/launch.txt
           cat emutest/launch.txt
+          ALIVE=1
           record_pid() {
             P=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r')
             echo "$1 pid=${P:-NONE}" >> emutest/pids.txt
+            [ -z "$P" ] && ALIVE=0
           }
           record_pid right-after-launch
-          sleep 120
-          record_pid after120
-          adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
-          sleep 300
-          record_pid after420
-          adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
-          sleep 300
-          record_pid after720
-          adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
-          adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-          adb exec-out cat /sdcard/ui.xml > emutest/ui.xml 2>/dev/null
-          adb shell dumpsys window windows > emutest/windows.txt 2>&1
-          adb shell dumpsys activity activities 2>/dev/null | grep -i -A3 -B3 sbramobile > emutest/activities.txt
-          adb logcat -d > emutest/logcat-full.txt 2>/dev/null
+          sleep 90
+          record_pid after90
+          timeout 60 adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
+          timeout 120 adb logcat -d > emutest/logcat-early.txt 2>/dev/null
+          if [ "$ALIVE" = "1" ]; then
+            sleep 240
+            record_pid after330
+            timeout 60 adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
+          fi
+          if [ "$ALIVE" = "1" ]; then
+            sleep 240
+            record_pid after570
+            timeout 60 adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
+          fi
+          record_pid final
+          timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+          timeout 60 adb exec-out cat /sdcard/ui.xml > emutest/ui.xml 2>/dev/null
+          timeout 60 adb shell dumpsys window windows > emutest/windows.txt 2>&1
+          timeout 60 adb shell dumpsys activity activities > emutest/activities-full.txt 2>&1
+          grep -i -A3 -B3 sbramobile emutest/activities-full.txt > emutest/activities.txt
+          timeout 180 adb logcat -d > emutest/logcat-full.txt 2>/dev/null
           grep -i "sbramobile\|sbramod\|unity\|il2cpp\|FATAL\|AndroidRuntime" emutest/logcat-full.txt | head -n 800 > emutest/game-log.txt
           tail -n 12000 emutest/logcat-full.txt > emutest/logcat.txt
-          rm -f emutest/logcat-full.txt
+          rm -f emutest/logcat-full.txt emutest/activities-full.txt
           ls -la emutest >> emutest/env.txt 2>&1
           true
 
@@ -134,7 +144,7 @@ jobs:
         if: always()
         run: |
           set +e
-          adb emu kill >> emutest/boot.txt 2>&1
+          timeout 60 adb emu kill >> emutest/boot.txt 2>&1
           PID=$(cat emutest/emulator.pid 2>/dev/null)
           [ -n "$PID" ] && kill "$PID" 2>/dev/null
           tail -n 100 emutest/emulator.log > emutest/emulator-tail.txt 2>/dev/null
