@@ -1,1 +1,2 @@
-/home/runner/work/_temp/f51a74fa-7a34-4d63-a33f-fceef1aebcc8.sh: line 10: adb: command not found
+priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity

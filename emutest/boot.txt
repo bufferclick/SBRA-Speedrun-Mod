@@ -1,9 +1,63 @@
-/home/runner/work/_temp/f747c0f9-5127-408c-bd73-64fb52cf1d1f.sh: line 4: /emulator/emulator: No such file or directory
-/home/runner/work/_temp/f747c0f9-5127-408c-bd73-64fb52cf1d1f.sh: line 10: avdmanager: command not found
-/home/runner/work/_temp/f747c0f9-5127-408c-bd73-64fb52cf1d1f.sh: line 11: avdmanager: command not found
-/home/runner/work/_temp/f747c0f9-5127-408c-bd73-64fb52cf1d1f.sh: line 12: /emulator/emulator: No such file or directory
-timeout: failed to run command ‘adb’: No such file or directory
-emulator process died at t=30s
-/home/runner/work/_temp/f747c0f9-5127-408c-bd73-64fb52cf1d1f.sh: line 25: adb: command not found
-nohup: failed to run command '/emulator/emulator': No such file or directory
-timeout: failed to run command ‘adb’: No such file or directory
+accel:
+0
+KVM (version 12) is installed and usable.
+accel
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       [=========                              ] 25% Fetch remote repository...        [=======================================] 100% Fetch remote repository...       
+Auto-selecting single ABI x86_64
+Available Android Virtual Devices:
+    Name: test
+  Device: pixel_6 (Google)
+    Path: /home/runner/.android/avd/test.avd
+  Target: Google APIs (Google Inc.)
+          Based on: Android API 35 Tag/ABI: google_apis/x86_64
+  Sdcard: 512 MB
+test
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+t=30s boot_completed=
+t=60s boot_completed=1
+List of devices attached
+emulator-5554	device
+
+INFO         |   androidboot.opengles.version=196608
+INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAFuVEZstbcMH5cH48QyHqgkGeJN+fzOfwvI2qv37aTN95S1CguxKZbis706YHZ90kcBMut40xuJYXTNnXCBaj5R7qOobFy/xQo//lNYKVVdGl6BFv7NgNISkN8wNOAqCKvA2VHcaQnq+0lscL9muOir9UbRuP1HsdrKqtIlGqFGi9EUHbVPByo6VtMZvlXBoUbpItH7nPprPZBdkMViU+GIrWOVegpeKj6kShUSy0aSbsXsx1bQWkKy/n7uFPg4H9kWx9amFIzcV4QkOAQyHW6kp7l8PoFZEZ2lkbWVbm4Ak7NcMbuwFnz0KZmRSwzYfAFZE/r+maw972Yd+7XHWj6WZiIjJcu4boHc3PbMqwmG5cXjwiKVPFODgoc0SXzc9TZPZLhzafv+n9xE3y0keLdnGI0tHSHvSJcqr8oeUH45YoWd7T5Rfba2bVG6I8MslNeQpLl+gnNvaBukwE+3u2kj1Y9fczJUZ238iGEkNMDQJA5pJmQg+afXODpupW5Aa+MGEo67Gnfs//KnRZrjD0IWpn0Cwd9mNAmwJUmejDsFME4STuXb6ZuOvQygeP7wd6WdVvDViy1pmit7G2O+mW7DjVZykNzuyD5jEIe3u/0N6+e84mJss0RwkZmDbQDMzjxCu02or9nBffzQNKVu07AyBz/UouFm5XWcmLCgH3tN8ADCtWwEAAQA= runner@unknown
+INFO         |   androidboot.qemu.avd_name=test
+INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+INFO         |   androidboot.qemu.camera_protocol_ver=1
+INFO         |   androidboot.qemu.cpuvulkan.version=4206592
+INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+INFO         |   androidboot.qemu.gltransport.name=pipe
+INFO         |   androidboot.qemu.hwcodec.avcdec=2
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=1080x2400
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6720
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7f2db0401000 as it is in the protected range from 0x7f2cb0400000 to 0x7f2db0600000
+pc_memory_init: above 4g size: 40000000
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3195/jwks/0039e50b-72b6-4080-aef8-bff6f2d8a8e2/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3195/jwks/0039e50b-72b6-4080-aef8-bff6f2d8a8e2 for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3195.ini
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 24318 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+OK: killing emulator, bye bye
+OK
