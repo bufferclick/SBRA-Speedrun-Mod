@@ -1,22 +1,29 @@
 name: Publish PC release asset
 
+# Publishes the PC release described by releases/current-pc-release.json
+# (triggered by pushing that file or this workflow), or via manual dispatch.
+
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: 'Release tag, e.g. v3.0.3-instant-restart'
-        required: true
+        required: false
       file:
         description: 'Asset file path in repo'
-        required: true
-        default: 'releases/SBRA-Speedrun-Mod-v3.0.3-InstantRestart.zip'
+        required: false
       title:
         description: 'Release title'
-        required: true
+        required: false
       notes_file:
         description: 'Release notes markdown file in repo (optional)'
         required: false
-        default: ''
+  push:
+    branches:
+      - arena/2a5204c8-sbra-speedrun-mod
+    paths:
+      - '.github/workflows/publish-pc-release.yml'
+      - 'releases/current-pc-release.json'
 
 permissions:
   contents: write
@@ -28,13 +35,34 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Resolve release parameters
+        env:
+          IN_TAG: ${{ inputs.tag }}
+          IN_FILE: ${{ inputs.file }}
+          IN_TITLE: ${{ inputs.title }}
+          IN_NOTES: ${{ inputs.notes_file }}
+        run: |
+          set -e
+          if [ -n "$IN_TAG" ]; then
+            echo "TAG=$IN_TAG" >> "$GITHUB_ENV"
+            echo "FILE=$IN_FILE" >> "$GITHUB_ENV"
+            echo "TITLE=$IN_TITLE" >> "$GITHUB_ENV"
+            echo "NOTES=$IN_NOTES" >> "$GITHUB_ENV"
+          else
+            python3 - << 'EOF' >> "$GITHUB_ENV"
+          import json
+          d = json.load(open('releases/current-pc-release.json'))
+          print(f"TAG={d['tag']}")
+          print(f"FILE={d['file']}")
+          print(f"TITLE={d['title']}")
+          print(f"NOTES={d.get('notes_file','')}")
+          EOF
+          fi
+          echo "publishing $TAG from $FILE"
+
       - name: Create release and upload asset
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          FILE: ${{ inputs.file }}
-          TITLE: ${{ inputs.title }}
-          NOTES: ${{ inputs.notes_file }}
         run: |
           set -e
           test -f "$FILE"
