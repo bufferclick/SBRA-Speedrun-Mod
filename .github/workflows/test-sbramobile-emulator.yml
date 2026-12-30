@@ -1,12 +1,13 @@
 name: Emulator test SBRA mobile APK
 
 # Installs the published sbramobile-mod-v5 APK on a GitHub-hosted Android
-# emulator and launches it, committing screenshots + logs to emutest/ for
-# review. Runs on an ARM64 GitHub runner with an arm64-v8a system image
-# (native arch for the game; current QEMU2 refuses arm64 images on x86_64
-# hosts, and x86_64 images need ARM binary translation which crashes many
-# Unity/IL2CPP games). The emulator is managed manually so boot problems
-# produce diagnostics instead of opaque timeouts.
+# emulator (x86_64 google_apis; the arm64 game libs run via the emulator's
+# ARM binary translation) and launches it, committing screenshots + logs
+# to emutest/ for review. NOTE: current QEMU2 refuses arm64 system images
+# on x86_64 hosts, and ARM64 runners have no emulator package / no KVM, so
+# x86_64 + translation is the reproducible CI option; native crashes inside
+# translated Unity code may be emulator-only artifacts (see game-log.txt).
+# The emulator is managed manually so boot problems produce diagnostics.
 
 on:
   workflow_dispatch:
@@ -25,8 +26,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 100
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,22 +53,10 @@ jobs:
           ls -la /dev/kvm >> emutest/boot.txt 2>&1
           uname -m >> emutest/boot.txt 2>&1
 
-      - name: Probe preinstalled Android SDK on this runner
-        run: |
-          set +e
-          {
-            echo "ANDROID_HOME=$ANDROID_HOME"
-            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-            which sdkmanager adb emulator avdmanager java 2>&1
-            ls /usr/local/lib/android/sdk 2>&1
-            ls /usr/local/lib/android/sdk/emulator 2>&1 | head -n 5
-            ls /usr/local/lib/android/sdk/system-images 2>&1
-            ls "$HOME/android-sdk" 2>&1
-            ls /opt/android-sdk 2>&1
-            find /usr/local/lib/android -maxdepth 3 -name 'emulator*' 2>/dev/null | head
-            find /opt /usr/local -maxdepth 4 -name sdkmanager -type f 2>/dev/null | head
-          } >> emutest/boot.txt 2>&1
-          true
+      - name: Set up Android SDK + emulator + system image
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 emulator system-images;android-35;google_apis;x86_64'
 
       - name: Create AVD and start emulator
         run: |
@@ -80,7 +69,7 @@ jobs:
           # create at an explicit path so both sides agree.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n test -p "$ANDROID_AVD_HOME/test.avd" -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_6 >> emutest/boot.txt 2>&1
+          echo no | avdmanager create avd -n test -p "$ANDROID_AVD_HOME/test.avd" -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
           avdmanager list avd >> emutest/boot.txt 2>&1
           "$EMU" -list-avds >> emutest/boot.txt 2>&1
           nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-audio \
@@ -88,7 +77,7 @@ jobs:
             > emutest/emulator.log 2>&1 &
           echo $! > emutest/emulator.pid
           timeout 180 adb wait-for-device >> emutest/boot.txt 2>&1
-          for i in $(seq 1 60); do
+          for i in $(seq 1 40); do
             kill -0 "$(cat emutest/emulator.pid)" 2>/dev/null || { echo "emulator process died at t=$((i*30))s" >> emutest/boot.txt; break; }
             BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             echo "t=$((i*30))s boot_completed=$BC" >> emutest/boot.txt
