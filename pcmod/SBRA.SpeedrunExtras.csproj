@@ -38,6 +38,13 @@
       <HintPath>refs/0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- UnityEngine.dll is the player's type-forwarding shell: BepInEx.BaseUnityPlugin
+         derives from UnityEngine.MonoBehaviour, which every other assembly resolves
+         through it. Without it the compiler reports CS0012. -->
+    <Reference Include="UnityEngine">
+      <HintPath>refs/UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>refs/UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
