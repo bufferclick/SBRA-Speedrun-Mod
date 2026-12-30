@@ -8,6 +8,7 @@ name: Emulator test SBRA mobile APK
 # x86_64 + translation is the reproducible CI option; native crashes inside
 # translated Unity code may be emulator-only artifacts (see game-log.txt).
 # The emulator is managed manually so boot problems produce diagnostics.
+# Retest after the FindObjectOfType startup-crash fix (grace + sigsetjmp).
 
 on:
   workflow_dispatch:
