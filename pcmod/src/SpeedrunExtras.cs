@@ -1734,15 +1734,32 @@ namespace SbraSpeedrunExtras
                                                  [HarmonyArgument(1)] object[] args)
             {
                 var p = Instance;
-                if (p == null) return true;
-                if (key == "Version" && args != null && args.Length > 0 && args[0] is string)
-                {
-                    // Terse: the header is a small grey label. The full explanation is in the
-                    // Mod data card ("status: cards ..." line) and in LogOutput.log.
-                    string where = p._cardStatus.StartsWith("ok") ? "" : " [cards!]";
-                    args[0] = "v" + ModPackVersion + where;
-                }
+                if (p == null || args == null || args.Length == 0) return true;
+                string value = args[0] as string;
+                if (value == null) return true;
+
+                // Matched by key, and also by shape: if a future tool build renames the key, a
+                // bare "x.y.z" argument is still only ever the header's version.
+                if (key != "Version" && !LooksLikeVersion(value)) return true;
+
+                // Terse, because the header is a small grey label; the full explanation is in the
+                // Mod data card's "status:" line and in LogOutput.log.
+                args[0] = "v" + ModPackVersion + (p._cardStatus.StartsWith("ok") ? "" : " [cards!]");
                 return true;
+            }
+
+            /// <summary>True for "3.0.3" / "3.0", and for nothing else the menu formats.</summary>
+            private static bool LooksLikeVersion(string value)
+            {
+                if (string.IsNullOrEmpty(value) || value.Length > 8) return false;
+                int dots = 0;
+                for (int i = 0; i < value.Length; i++)
+                {
+                    char c = value[i];
+                    if (c == '.') { dots++; continue; }
+                    if (c < '0' || c > '9') return false;
+                }
+                return dots >= 1;
             }
 
             public static void SettingsPassPrefix(object __instance)
