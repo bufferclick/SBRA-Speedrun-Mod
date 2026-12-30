@@ -1,0 +1,98 @@
+=== base.apk (30438138 bytes)
+  entries: 588
+       8538924  classes2.dex
+       8408839  assets/bin/Data/data.unity3d
+       7647824  classes.dex
+       5312540  assets/bin/Data/Managed/Metadata/global-metadata.dat
+       1944072  classes3.dex
+       1121184  assets/bin/Data/unity default resources
+        861122  assets/iads/index.js
+        566126  assets/iads/sdk_controller.min.gz.js
+        337563  assets/bin/Data/Managed/Resources/mscorlib.dll-resources.dat
+        322644  resources.arsc
+         70890  res/raw/omid_session_client_v1_6_2.js
+         69250  META-INF/BNDLTOOL.SF
+         69123  META-INF/MANIFEST.MF
+         68100  assets/ad-viewer/omid-session-client-v1.js
+         59603  res/mipmap-xxxhdpi-v4/app_icon.png
+  dex classes.dex: UnityPlayerActivity=no size=7647824
+  dex classes2.dex: UnityPlayerActivity=YES size=8538924
+  dex classes3.dex: UnityPlayerActivity=no size=1944072
+=== split_UnityDataAssetPack.apk (212214519 bytes)
+  entries: 10
+     141855132  assets/bin/Data/datapack.unity3d
+      68671927  assets/bin/Data/sharedassets1.resource
+       1537568  assets/bin/Data/sharedassets2.resource
+        128160  assets/bin/Data/sharedassets4.resource
+          2172  META-INF/BNDLTOOL.RSA
+          1824  assets/bin/Data/resources.resource
+          1648  AndroidManifest.xml
+           720  META-INF/BNDLTOOL.SF
+           612  META-INF/MANIFEST.MF
+            32  stamp-cert-sha256
+=== split_config.arm64_v8a.apk (17717045 bytes)
+  not a zip: File is not a zip file
+  head64 hex: 504b030400000000080021082102de95b123da0100002404000013000000416e64726f69644d616e69666573742e786d6c7592cf4e135114c6bfdb19e850500b
+  tail64 hex: 0331e20254291ceac68da2cbdd57614c64694575355392949a3438c766d67ffd51be010000000000000000000000000000000000000000000000000000000000
+  file: SBRAmobile/split_config.arm64_v8a.apk: Android package (APK), with AndroidManifest.xml
+  unzip -l stdout:
+    Archive:  SBRAmobile/split_config.arm64_v8a.apk
+  unzip -l stderr:
+      End-of-central-directory signature not found.  Either this file is not
+      a zipfile, or it constitutes one disk of a multi-part archive.  In the
+      latter case the central directory and zipfile comment will be found on
+      the last disk(s) of this archive.
+    unzip:  cannot find zipfile directory in one of SBRAmobile/split_config.arm64_v8a.apk or
+            SBRAmobile/split_config.arm64_v8a.apk.zip, and cannot find SBRAmobile/split_config.arm64_v8a.apk.ZIP, period.
+  local-header scan: 9 entries, ends at offset 17708824/17717045
+            1060 (comp          474) AndroidManifest.xml
+          843152 (comp       245881) lib/arm64-v8a/libapplovin-native-crash-reporter.so
+        33894640 (comp      9250591) lib/arm64-v8a/libil2cpp.so
+            6728 (comp         2550) lib/arm64-v8a/libmain.so
+        18658168 (comp      8206243) lib/arm64-v8a/libunity.so
+              32 (comp           35) stamp-cert-sha256
+             612 (comp          365) META-INF/BNDLTOOL.SF
+            2172 (comp         1896) META-INF/BNDLTOOL.RSA
+             504 (comp          297) META-INF/MANIFEST.MF
+wrote inspect.txt
+using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
+mobilemod/native/mod.cpp:951:17: error: expected unqualified-id
+  951 |     const float HUGE = 1e9f;
+      |                 ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:352:14: note: expanded from macro 'HUGE'
+  352 | #define HUGE MAXFLOAT
+      |              ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:347:20: note: expanded from macro 'MAXFLOAT'
+  347 | #define MAXFLOAT        ((float)3.40282346638528860e+38)
+      |                           ^
+mobilemod/native/mod.cpp:951:17: error: expected ')'
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:352:14: note: expanded from macro 'HUGE'
+  352 | #define HUGE MAXFLOAT
+      |              ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:347:20: note: expanded from macro 'MAXFLOAT'
+  347 | #define MAXFLOAT        ((float)3.40282346638528860e+38)
+      |                           ^
+mobilemod/native/mod.cpp:951:17: note: to match this '('
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:352:14: note: expanded from macro 'HUGE'
+  352 | #define HUGE MAXFLOAT
+      |              ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:347:19: note: expanded from macro 'MAXFLOAT'
+  347 | #define MAXFLOAT        ((float)3.40282346638528860e+38)
+      |                          ^
+mobilemod/native/mod.cpp:951:17: error: expected ')'
+  951 |     const float HUGE = 1e9f;
+      |                 ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:352:14: note: expanded from macro 'HUGE'
+  352 | #define HUGE MAXFLOAT
+      |              ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:347:26: note: expanded from macro 'MAXFLOAT'
+  347 | #define MAXFLOAT        ((float)3.40282346638528860e+38)
+      |                                 ^
+mobilemod/native/mod.cpp:951:17: note: to match this '('
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:352:14: note: expanded from macro 'HUGE'
+  352 | #define HUGE MAXFLOAT
+      |              ^
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/math.h:347:18: note: expanded from macro 'MAXFLOAT'
+  347 | #define MAXFLOAT        ((float)3.40282346638528860e+38)
+      |                         ^
+3 errors generated.
