@@ -4,12 +4,12 @@ Speedrun tooling for **SchoolBoy Runaway** (SBRA) — PC (BepInEx) and Android.
 
 ## PC — Schoolboy Speedrun Tool extras
 
-Latest release: **[v3.2.1 — version shown in the menu header, cards visible again](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.2.1-visible-version-and-cards)**
-([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.2.1-visible-version-and-cards/SBRA-Speedrun-Mod-v3.2.1.zip))
+Latest release: **[v3.2.2 — flat black & white interface](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.2.2-flat-black-and-white-ui)**
+([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.2.2-flat-black-and-white-ui/SBRA-Speedrun-Mod-v3.2.2.zip))
 
 ### Install
 
-1. Download `SBRA-Speedrun-Mod-v3.2.1.zip` from the release.
+1. Download `SBRA-Speedrun-Mod-v3.2.2.zip` from the release.
 2. Extract it anywhere.
 3. Copy **all** contents of the extracted folder.
 4. Paste them into your `SchoolBoy Runaway` folder (the one with `SchoolBoy Runaway.exe`), choose **replace**.

@@ -44,13 +44,13 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.5.0";
+        public const string PluginVersion = "1.6.0";
 
         /// <summary>
         /// The mod pack version, shown in the speedrun tool's header in place of its own version
         /// string so the player can tell at a glance which build is actually loaded.
         /// </summary>
-        public const string ModPackVersion = "3.2.1";
+        public const string ModPackVersion = "3.2.2";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -92,6 +92,7 @@ namespace SbraSpeedrunExtras
         private Harmony _harmony;
         private bool _menuHooked;
         private bool _versionHooked;
+        private bool _skinHooks;
         private bool _restartHooked;
         private bool _bobHooked;
         private bool _legacyHooked;
@@ -136,7 +137,6 @@ namespace SbraSpeedrunExtras
         private bool _keyRowSeen;
         private bool _drewThisPass;
         private object _menu;
-        private object _drawingMenu;
         private int _menuDrawnFrame;
         private int _drawFrame;
         private int _cardIndex;
@@ -144,6 +144,7 @@ namespace SbraSpeedrunExtras
         private string _hookReport = "not hooked yet";
         private readonly List<string> _hookResults = new List<string>();
         private string _cardStatus = "not drawn yet";
+        private bool _settingsSeen;
         private bool _cardOpen;
 
         // wipe confirmation
@@ -152,9 +153,6 @@ namespace SbraSpeedrunExtras
         private string _wipeStatus;
 
         // mod-menu widgets, resolved by reflection
-        private MethodInfo _beginCard;
-        private MethodInfo _drawToggle;
-        private MethodInfo _endCard;
         private MethodInfo _locText;
         private MethodInfo _locCurrentGet;
         private FieldInfo _locStrings;
@@ -257,6 +255,10 @@ namespace SbraSpeedrunExtras
         {
             try { MaintainPreload(); } catch (Exception e) { LogProblem("preload", e); }
             try { PollPlayablePhase(); } catch (Exception e) { LogProblem("restart timing", e); }
+
+            // The look of the tool's theme picker, kept up to date even if none of its style
+            // methods happen to run again: the call inside is rate limited to about every 3 s.
+            try { MenuSkin.GreyThemes(Time.frameCount); } catch { }
 
             if (IsComplete) return;
             if (Time.realtimeSinceStartup < _nextAttempt) return;
@@ -532,6 +534,19 @@ namespace SbraSpeedrunExtras
                 bool settingsPost = AddPostfix(MenuTypeName, "DrawSettings", "SettingsPassPostfix");
                 bool beginCard = AddPrefix(MenuTypeName, "BeginCard", "BeginCardPrefix");
                 bool keyRow = AddPrefix(MenuTypeName, "DrawKeyRow", "DrawKeyRowPrefix");
+
+                // The look of the whole menu, taken over through four of the tool's own private
+                // helpers. All of them are big enough to patch, and none of them touches layout.
+                bool roundedPre = AddPrefix(MenuTypeName, "Rounded", "RoundedPrefix");
+                bool roundedPost = AddPostfix(MenuTypeName, "Rounded", "RoundedPostfix");
+                bool labelPost = AddPostfix(MenuTypeName, "Label", "LabelPostfix");
+                bool buttonPost = AddPostfix(MenuTypeName, "Button", "ButtonPostfix");
+                bool skinBuild = AddPostfix(MenuTypeName, "EnsureStyles", "SkinPostfix");
+                bool skinTheme = AddPostfix(MenuTypeName, "ApplyTheme", "SkinPostfix");
+                bool skinLoad = AddPostfix(MenuTypeName, "LoadAppearance", "SkinPostfix");
+                _skinHooks = roundedPre && roundedPost && labelPost && buttonPost;
+                _hookResults.Add("skin:" + (roundedPre ? "square" : "round") + (labelPost ? "+grey" : "?")
+                                 + (skinBuild ? "+palette" : "?"));
                 _menuHooked = draw || window || appearance || settingsPre;
                 _cardHooks = settingsPre && beginCard;
                 _hookReport = _hookResults.Count == 0 ? "nothing attempted" : string.Join(", ", _hookResults.ToArray());
@@ -637,7 +652,6 @@ namespace SbraSpeedrunExtras
         {
             if (menu == null) menu = _menu;
             if (menu == null) return;
-            _drawingMenu = menu;
             try
             {
                 ResolveMenuWidgets(menu.GetType());
@@ -649,10 +663,25 @@ namespace SbraSpeedrunExtras
                 return;
             }
 
-            DrawCard(menu, CardKey, DrawCameraCardBody);
-            DrawCard(menu, "SbraExtrasRestart", DrawRestartCardBody);
-            DrawCard(menu, "SbraExtrasRecover", DrawRecorderCardBody);
-            DrawCard(menu, "SbraExtrasData", DrawDataCardBody);
+            // The tool paints its window with GUI.color set to its own theme, and IMGUI multiplies
+            // that into every widget drawn inside it - which is what made the earlier panels look
+            // like leftover grey dialog boxes. Our own colours are absolute.
+            Color remembered = GUI.color;
+            Color rememberedContent = GUI.contentColor;
+            GUI.color = Color.white;
+            GUI.contentColor = Color.white;
+            try
+            {
+                DrawCard(menu, CardKey, DrawCameraCardBody);
+                DrawCard(menu, "SbraExtrasRestart", DrawRestartCardBody);
+                DrawCard(menu, "SbraExtrasRecover", DrawRecorderCardBody);
+                DrawCard(menu, "SbraExtrasData", DrawDataCardBody);
+            }
+            finally
+            {
+                GUI.color = remembered;
+                GUI.contentColor = rememberedContent;
+            }
         }
 
         /// <summary>
@@ -662,25 +691,33 @@ namespace SbraSpeedrunExtras
         /// "nothing of ours is visible at all".
         /// </summary>
         /// <summary>
-        /// Safety net for the case where the tool's drawing methods could not be hooked at all:
-        /// while its menu is open, the same cards are drawn in a panel of our own at the left edge
-        /// of the screen, so the features can never become unreachable because of a layout change.
+        /// Emergency only, and the reason it is so quiet: if the settings tab was opened but none of
+        /// the in menu positions took (a tool version with a different layout), the same cards are
+        /// drawn in a panel of our own so the features cannot become unreachable. It never shows
+        /// while the cards are being placed, never over the other tabs, and never in the tool's
+        /// skin - it is the same flat design as the cards.
         /// </summary>
         private void OnGUI()
         {
-            if (_menu == null) return;
-            if (Time.frameCount - _menuDrawnFrame > 2) return;     // the menu is not being drawn
+            if (_menu == null || !_settingsSeen) return;
+            if (Time.frameCount - _menuDrawnFrame > 2) return;                 // the menu is closed
             if (_drewThisPass && Time.frameCount == _menuDrawnFrame) return;   // the menu has them
             try
             {
-                float w = Mathf.Min(500f, Screen.width * 0.34f);
-                float h = Mathf.Min(560f, Screen.height - 40f);
+                float w = Mathf.Min(430f, Screen.width * 0.3f);
+                float h = Mathf.Min(520f, Screen.height - 40f);
+                Color remembered = GUI.color;
+                Color rememberedContent = GUI.contentColor;
+                GUI.color = Color.white;
+                GUI.contentColor = Color.white;
                 GUILayout.BeginArea(new Rect(14f, Mathf.Max(16f, Screen.height - h - 16f), w, h),
-                                    GUIContent.none, "box");
-                GUILayout.Label("SBRA extras v" + ModPackVersion + " - side panel (the menu did not take the cards)");
-                GUILayout.Space(4f);
+                                    GUIContent.none, MenuSkin.Card());
+                GUILayout.Label("SBRA extras v" + ModPackVersion, MenuSkin.Title());
+                GUILayout.Space(8f);
                 DrawExtrasCards(_menu);
                 GUILayout.EndArea();
+                GUI.color = remembered;
+                GUI.contentColor = rememberedContent;
                 _cardStatus = "side panel";
             }
             catch (Exception e) { LogProblem("panel", e); }
@@ -695,36 +732,29 @@ namespace SbraSpeedrunExtras
             finally { EndBlock(); }
         }
 
-        /// <summary>Opens one card. EndCard is an instance method, so the menu is kept around
-        /// for the matching close - passing null there throws, which is what left a card open on
-        /// every frame in v3.2.0 and made the whole settings tab stop laying out.</summary>
+        /// <summary>
+        /// Opens one card of our own: a near black rectangle with a hairline edge, drawn with our
+        /// own GUIStyle. Deliberately not the tool's BeginCard - the tool's private widget methods
+        /// have signatures this build cannot check, and a failed call used to leave a layout group
+        /// open on every frame, which is how v3.2.0 ended up drawing nothing at all.
+        /// </summary>
         private void BeginBlock(object menu, string titleKey)
         {
-            if (_beginCard != null)
-            {
-                _beginCard.Invoke(menu, new object[] { titleKey });
-                _cardOpen = true;
-            }
-            else
-            {
-                GUILayout.BeginVertical();
-                GUILayout.Label(Text(titleKey));
-                GUILayout.Space(8f);
-                _cardOpen = true;
-            }
+            GUILayout.BeginVertical(MenuSkin.Card());
+            GUILayout.Label(Text(titleKey), MenuSkin.Title());
+            GUILayout.Space(2f);
+            GUILayout.Box(GUIContent.none, MenuSkin.Rule(), GUILayout.Height(1f), GUILayout.ExpandWidth(true));
+            GUILayout.Space(8f);
+            _cardOpen = true;
         }
 
         private void EndBlock()
         {
             if (!_cardOpen) return;
             _cardOpen = false;
-            try
-            {
-                if (_endCard != null && _drawingMenu != null) _endCard.Invoke(_drawingMenu, null);
-                else GUILayout.EndVertical();
-            }
-            catch (Exception e) { LogProblem("end card", e); GUILayout.EndVertical(); }
-            GUILayout.Space(10f);
+            GUILayout.Space(2f);
+            GUILayout.EndVertical();
+            GUILayout.Space(8f);
         }
 
         // ---------------------------------------------------------- camera card
@@ -748,36 +778,28 @@ namespace SbraSpeedrunExtras
         }
 
         /// <summary>
-        /// A 34 px box that is impossible to miss: dark fill, bright border, and a solid accent
-        /// square inside when ticked. Clicking the text or the box toggles it.
+        /// The bobbing switch: a 30 px square with a bright edge, filled white when ticked with a
+        /// small black square inside it. Flat and square like the rest of the design, sized in code
+        /// rather than taken from whatever the skin happens to draw, which is what made the earlier
+        /// version a 26 px smudge. Clicking the label or the box both toggle it.
         /// </summary>
         private bool DrawBigCheckboxRow(string label, bool value)
         {
-            const float box = 34f;
+            const float box = 30f;
             bool result = value;
 
             GUILayout.BeginHorizontal();
 
-            GUILayout.Label(label, GUILayout.ExpandWidth(true), GUILayout.Height(box));
+            GUILayout.Label(label, MenuSkin.Text(), GUILayout.ExpandWidth(true), GUILayout.MinHeight(box));
             Rect labelRect = GUILayoutUtility.GetLastRect();
 
             GUILayout.FlexibleSpace();
-            GUILayout.Box(GUIContent.none, GUILayout.Width(box), GUILayout.Height(box));
+            GUILayout.Box(GUIContent.none, MenuSkin.Checkbox(value), GUILayout.Width(box), GUILayout.Height(box));
             Rect rect = GUILayoutUtility.GetLastRect();
 
-            Color fill = value ? new Color(0.16f, 0.62f, 0.36f, 1f) : new Color(0f, 0f, 0f, 0.35f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            Color remembered = GUI.color;
-            GUI.color = fill;
-            GUI.DrawTexture(new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f),
-                            Texture2D.whiteTexture);
-            GUI.color = remembered;
             if (value)
-            {
-                GUI.DrawTexture(new Rect(rect.x + 11f, rect.y + 9f, 4f, 15f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(rect.x + 11f, rect.y + 20f, 14f, 4f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(rect.x + 21f, rect.y + 9f, 4f, 15f), Texture2D.whiteTexture);
-            }
+                GUI.Box(new Rect(rect.x + 8f, rect.y + 8f, rect.width - 16f, rect.height - 16f),
+                        GUIContent.none, MenuSkin.Mark());
 
             Event e = Event.current;
             if (e != null && e.type == EventType.MouseDown && e.button == 0 &&
@@ -788,7 +810,7 @@ namespace SbraSpeedrunExtras
             }
 
             GUILayout.EndHorizontal();
-            GUILayout.Space(4f);
+            GUILayout.Space(2f);
             return result;
         }
 
@@ -812,21 +834,21 @@ namespace SbraSpeedrunExtras
                 {
                     string method = RestartMethods[i];
                     bool isActive = method == active;
-                    Color remembered = GUI.color;
-                    if (isActive) GUI.color = new Color(0.35f, 0.8f, 0.5f, 1f);
-                    if (GUILayout.Button(method.ToUpperInvariant(), GUILayout.Height(32f), GUILayout.ExpandWidth(true)))
+                    GUILayout.Space(4f);
+                    if (GUILayout.Button(method.ToUpperInvariant(), MenuSkin.Button(isActive),
+                                         GUILayout.Height(30f), GUILayout.ExpandWidth(true)))
                     {
                         RestartMethod.Value = method;
                         try { Config.Save(); } catch { }
                         Logger.LogInfo("Restart method set to '" + method + "'.");
                     }
-                    GUI.color = remembered;
                 }
                 GUILayout.EndHorizontal();
+                GUILayout.Space(4f);
             }
 
-            GUILayout.Label(Text("SbraExtrasRestartHint"));
-            GUILayout.Label("current: " + (string.IsNullOrEmpty(active) ? "auto" : active));
+            GUILayout.Label(Text("SbraExtrasRestartHint"), MenuSkin.Dim());
+            GUILayout.Label("current: " + (string.IsNullOrEmpty(active) ? "auto" : active), MenuSkin.Dim());
         }
 
         // --------------------------------------------------------- recorder card
@@ -834,11 +856,9 @@ namespace SbraSpeedrunExtras
         private void DrawRecorderCardBody()
         {
 
-            Color remembered = GUI.color;
-            if (RecorderEnabled.Value) GUI.color = new Color(0.35f, 0.8f, 0.5f, 1f);
             string label = (RecorderEnabled.Value ? Text("SbraExtrasOn") : Text("SbraExtrasOff"))
                            + " - " + Text("SbraExtrasRecordRuns");
-            if (GUILayout.Button(label, GUILayout.Height(32f)))
+            if (GUILayout.Button(label, MenuSkin.Button(RecorderEnabled.Value), GUILayout.Height(30f)))
             {
                 RecorderEnabled.Value = !RecorderEnabled.Value;
                 try { Config.Save(); } catch { }
@@ -846,17 +866,16 @@ namespace SbraSpeedrunExtras
                 Logger.LogInfo("Run recorder " + (RecorderEnabled.Value ? "enabled." : "disabled."));
                 _recorderCheckedOnce = false;
             }
-            GUI.color = remembered;
 
             string ffmpeg = ResolveFfmpegPath();
-            GUILayout.Label("ffmpeg: " + (ffmpeg == null ? "NOT FOUND - " + RecorderFfmpeg.Value : ffmpeg));
-            if (_recorder != null && _recorder.IsRecording) GUILayout.Label(Text("SbraExtrasRecording") + " " + _recorder.LastError);
-            if (!RecorderEnabled.Value) GUILayout.Label(Text("SbraExtrasRecorderHint"));
+            GUILayout.Label("ffmpeg: " + (ffmpeg == null ? "NOT FOUND - " + RecorderFfmpeg.Value : ffmpeg), MenuSkin.Dim());
+            if (_recorder != null && _recorder.IsRecording) GUILayout.Label(Text("SbraExtrasRecording") + " " + _recorder.LastError, MenuSkin.Text());
+            if (!RecorderEnabled.Value) GUILayout.Label(Text("SbraExtrasRecorderHint"), MenuSkin.Dim());
 
             List<RunClip> clips = _recorder != null ? _recorder.ListClips() : null;
             if (clips == null) return;
 
-            if (clips.Count == 0) GUILayout.Label(Text("SbraExtrasNoRuns"));
+            if (clips.Count == 0) GUILayout.Label(Text("SbraExtrasNoRuns"), MenuSkin.Dim());
             int shown = 0;
             foreach (RunClip clip in clips)
             {
@@ -865,22 +884,23 @@ namespace SbraSpeedrunExtras
                 string name = clip.Name;
                 if (name.Length > 34) name = name.Substring(0, 33) + "...";
                 GUILayout.Label((clip.Protected ? "* " : "  ") + name + "   " + clip.DateText + "   " + clip.SizeText,
-                                GUILayout.ExpandWidth(true));
+                                MenuSkin.Text(), GUILayout.ExpandWidth(true));
                 if (GUILayout.Button(clip.Protected ? Text("SbraExtrasKeepOn") : Text("SbraExtrasKeep"),
-                                     GUILayout.Width(74f), GUILayout.Height(26f)))
+                                     MenuSkin.Button(clip.Protected), GUILayout.Width(74f), GUILayout.Height(26f)))
                 {
                     _recorder.SetProtected(clip.Path, !clip.Protected);
                 }
-                if (GUILayout.Button(Text("SbraExtrasDelete"), GUILayout.Width(64f), GUILayout.Height(26f)))
+                if (GUILayout.Button(Text("SbraExtrasDelete"), MenuSkin.Button(false),
+                                     GUILayout.Width(64f), GUILayout.Height(26f)))
                 {
                     _recorder.Delete(clip.Path);
                 }
                 GUILayout.EndHorizontal();
             }
 
-            if (GUILayout.Button(Text("SbraExtrasOpenFolder"), GUILayout.Height(30f))) OpenRunsFolder();
+            if (GUILayout.Button(Text("SbraExtrasOpenFolder"), MenuSkin.Button(false), GUILayout.Height(30f))) OpenRunsFolder();
             if (_recorder != null && !string.IsNullOrEmpty(_recorder.LastError))
-                GUILayout.Label(Text("SbraExtrasNote") + _recorder.LastError);
+                GUILayout.Label(Text("SbraExtrasNote") + _recorder.LastError, MenuSkin.Dim());
         }
 
         private void OpenRunsFolder()
@@ -898,35 +918,40 @@ namespace SbraSpeedrunExtras
         private void DrawDataCardBody()
         {
 
-            if (!string.IsNullOrEmpty(_wipeStatus)) GUILayout.Label(_wipeStatus);
+            if (!string.IsNullOrEmpty(_wipeStatus)) GUILayout.Label(_wipeStatus, MenuSkin.Text());
 
             GUILayout.Label("status: cards " + _cardStatus + " | controls card " + (_keyRowSeen ? "seen" : "not seen")
-                              + " | menu " + (Time.frameCount - _menuDrawnFrame <= 2 ? "open" : "closed"));
-            GUILayout.Label("hooks: " + _hookReport);
+                              + " | menu " + (Time.frameCount - _menuDrawnFrame <= 2 ? "open" : "closed"), MenuSkin.Dim());
+            GUILayout.Label("hooks: " + _hookReport, MenuSkin.Dim());
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Text("SbraExtrasResetMine"), GUILayout.Height(30f))) ResetMySettings();
-            if (GUILayout.Button(Text("SbraExtrasWipe"), GUILayout.Height(30f)))
+            if (GUILayout.Button(Text("SbraExtrasResetMine"), MenuSkin.Button(false), GUILayout.Height(30f))) ResetMySettings();
+            GUILayout.Space(6f);
+            if (GUILayout.Button(Text("SbraExtrasWipe"), MenuSkin.Button(false), GUILayout.Height(30f)))
             {
                 _wipeArmed = 1;
                 _wipeArmUntil = Time.realtimeSinceStartup + 12f;
             }
             GUILayout.EndHorizontal();
+            GUILayout.Space(4f);
 
             if (_wipeArmed == 1 && Time.realtimeSinceStartup < _wipeArmUntil)
             {
-                GUILayout.Label(Text("SbraExtrasWipeAsk"));
+                GUILayout.Box(GUIContent.none, MenuSkin.Rule(), GUILayout.Height(1f), GUILayout.ExpandWidth(true));
+                GUILayout.Space(6f);
+                GUILayout.Label(Text("SbraExtrasWipeAsk"), MenuSkin.Text());
                 GUILayout.BeginHorizontal();
-                Color remembered = GUI.color;
-                GUI.color = new Color(0.9f, 0.35f, 0.3f, 1f);
-                if (GUILayout.Button(Text("SbraExtrasWipeYes"), GUILayout.Height(30f)))
+                // No red anywhere: in a one colour design a destructive action is marked by
+                // inverting it, so the button that destroys something is the only bright one on
+                // the screen, and cancel stays quiet next to it.
+                if (GUILayout.Button(Text("SbraExtrasWipeYes"), MenuSkin.Button(true), GUILayout.Height(30f)))
                 {
                     _wipeArmed = 2;
                     WipeAllModData();
                     _wipeArmed = 0;
                 }
-                GUI.color = remembered;
-                if (GUILayout.Button(Text("SbraExtrasCancel"), GUILayout.Height(30f))) _wipeArmed = 0;
+                GUILayout.Space(6f);
+                if (GUILayout.Button(Text("SbraExtrasCancel"), MenuSkin.Button(false), GUILayout.Height(30f))) _wipeArmed = 0;
                 GUILayout.EndHorizontal();
             }
             else if (_wipeArmed == 1)
@@ -1005,9 +1030,6 @@ namespace SbraSpeedrunExtras
 
         private void ResolveMenuWidgets(Type menuType)
         {
-            if (_beginCard == null) _beginCard = AccessTools.DeclaredMethod(menuType, "BeginCard");
-            if (_drawToggle == null) _drawToggle = AccessTools.DeclaredMethod(menuType, "DrawToggle");
-            if (_endCard == null) _endCard = AccessTools.DeclaredMethod(menuType, "EndCard");
             if (_locText == null)
             {
                 Type loc = AccessTools.TypeByName(LocTypeName);
@@ -1762,12 +1784,62 @@ namespace SbraSpeedrunExtras
                 return dots >= 1;
             }
 
+            // ---------- the look of the whole menu ----------
+
+            /// <summary>
+            /// Prefix on the tool's Rounded(name, color, radius). Every panel, button, row, switch
+            /// and thumb in that menu is drawn from a texture this one method generates, so asking
+            /// it for a radius of zero turns the entire interface into rectangles, in one place,
+            /// with the tool's own caching and lifetime rules still in charge.
+            /// </summary>
+            public static void RoundedPrefix([HarmonyArgument(2)] ref int radius)
+            {
+                radius = 0;
+            }
+
+            /// <summary>
+            /// Postfix on the same method: the window's drop shadow becomes an empty texture, which
+            /// is the difference between a floating blurred card and a flat panel over the game.
+            /// </summary>
+            public static void RoundedPostfix([HarmonyArgument(0)] string name, ref Texture2D __result)
+            {
+                if (name == null || !name.ToLowerInvariant().Contains("shadow")) return;
+                __result = MenuSkin.Invisible();
+            }
+
+            /// <summary>Postfix on the tool's Label factory: same sizes and fonts, grey ink.</summary>
+            public static void LabelPostfix(ref GUIStyle __result, [HarmonyArgument(1)] Color color)
+            {
+                try { MenuSkin.GreyText(__result, color); } catch { }
+            }
+
+            /// <summary>Postfix on the tool's Button factory: same textures it was given, grey ink.</summary>
+            public static void ButtonPostfix(ref GUIStyle __result, [HarmonyArgument(3)] Color textColor)
+            {
+                try { MenuSkin.GreyText(__result, textColor); } catch { }
+            }
+
+            /// <summary>
+            /// Postfix on everything that (re)builds the tool's look: the first build, a theme
+            /// switch, and loading the saved appearance - each writes the palette fields back. The
+            /// styles themselves are already grey, because the factories above run whenever the tool
+            /// makes one.
+            /// </summary>
+            public static void SkinPostfix(object __instance)
+            {
+                var p = Instance;
+                if (p == null) return;
+                try { MenuSkin.ApplyPalette(__instance, p.Logger); } catch { }
+                try { MenuSkin.GreyThemes(Time.frameCount); } catch { }
+            }
+
             public static void SettingsPassPrefix(object __instance)
             {
                 var p = Instance;
                 if (p == null) return;
                 if (__instance != null) p._menu = __instance;
                 p._inSettings = true;
+                p._settingsSeen = true;
                 NewFrame(p);
             }
 

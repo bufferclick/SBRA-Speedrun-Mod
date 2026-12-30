@@ -1,7 +1,7 @@
-SBRA SPEEDRUN MOD v3.2.1  -  INSTALL
+SBRA SPEEDRUN MOD v3.2.2  -  INSTALL
 ====================================
 
-1.  Download   SBRA-Speedrun-Mod-v3.2.1.zip  (and SBRA-ffmpeg-win64.zip for the run recorder)
+1.  Download   SBRA-Speedrun-Mod-v3.2.2.zip  (and SBRA-ffmpeg-win64.zip for the run recorder)
 2.  Extract it. You get three things:  BepInEx/  README.txt  INSTALL.txt
 3.  Select ALL of the extracted contents and copy them.
 4.  Paste them into your SchoolBoy Runaway folder - the folder that contains
@@ -16,7 +16,7 @@ one plugin file, no game file and no config file is overwritten.
 CHECK IT WORKED
 ---------------
 Open the mod menu (yours is  F2 ; the mod's default is F8). The version line at the
-top right of the window now reads  v3.2.1  instead of the mod's own  3.0.3 .
+top right of the window now reads  v3.2.2  instead of the mod's own  3.0.3 .
 That single line tells you the plugin is installed and which build is running - if it
 still shows the mod's version, this DLL is not being loaded.
 

@@ -30,8 +30,8 @@ permissions:
   contents: write
 
 env:
-  RELEASE_TAG: v3.2.1-visible-version-and-cards
-  ASSET_NAME: SBRA-Speedrun-Mod-v3.2.1.zip
+  RELEASE_TAG: v3.2.2-flat-black-and-white-ui
+  ASSET_NAME: SBRA-Speedrun-Mod-v3.2.2.zip
   FFMPEG_ASSET: SBRA-ffmpeg-win64.zip
   PLUGIN_DLL: SBRA.SpeedrunExtras.dll
 
@@ -72,7 +72,7 @@ jobs:
                       GameStateService TryRestart RestartGame LateUpdate headBob BobHeight BobSideMovement \
                       BobSwayAngle needSkipMenu needWakeUp SessionManager SbraExtrasViewBobbing "Disable view bobbing" "Preload level in background" "Restart timing" \
                       "Restart method" "SbraExtrasRecover" "SbraExtrasWipe" gdigrab libx264 \
-                      "3.2.1" MenuVersionPrefix DrawWindow BeginCard "status: cards" \
+                      "3.2.2" MenuVersionPrefix DrawWindow BeginCard "status: cards" SbraExtras_panel Rounded EnsureStyles \
                       "BepInEx" "0Harmony" "UnityEngine.CoreModule"; do
             grep -q "$name" /tmp/symbols.txt || { echo "missing marker: $name"; exit 1; }
           done
@@ -133,16 +133,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          NOTES=releases/PC-v3.2.1-notes.md
+          NOTES=releases/PC-v3.2.2-notes.md
           [ -f "$NOTES" ] || NOTES=pcmod/package/README.txt
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "updating release $TAG"
-            gh release edit "$TAG" --title "SBRA Speedrun Mod v3.2.1 (version in the header, cards visible again)" --notes-file "$NOTES"
+            gh release edit "$TAG" --title "SBRA Speedrun Mod v3.2.2 (flat black and white interface)" --notes-file "$NOTES"
             gh release upload "$TAG" "$ARCHIVE" --clobber
             if [ -f "$FFMPEG_ASSET" ]; then gh release upload "$TAG" "$FFMPEG_ASSET" --clobber; fi
           else
             gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" \
-              --title "SBRA Speedrun Mod v3.2.1 (version in the header, cards visible again)" \
+              --title "SBRA Speedrun Mod v3.2.2 (flat black and white interface)" \
               --notes-file "$NOTES"
             if [ -f "$FFMPEG_ASSET" ]; then gh release upload "$TAG" "$FFMPEG_ASSET"; fi
           fi

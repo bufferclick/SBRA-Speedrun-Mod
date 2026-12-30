@@ -1,19 +1,36 @@
 # SBRA Speedrun Extras
 
-**Version:** 1.5.0 (mod pack v3.2.1)
+**Version:** 1.6.0 (mod pack v3.2.2)
 **Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
 **Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
 **Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
 
-Two quality-of-life additions for practice runs. Neither one edits the game and neither
-one edits the speedrun tool - both are attached at runtime with Harmony, so you keep the
-original files and can remove this at any time.
+Practice-run additions for the mod menu: a view-bobbing switch, six restart methods, a run
+recorder, and a flat black and white look for the whole menu.
+
+Nothing here edits the game or the speedrun tool. Everything - the behaviour and the look - is
+attached at runtime with Harmony, so both original DLLs stay byte for byte as they shipped, and
+deleting this one file undoes all of it.
 
 ## How to tell it is installed
 
-The version line at the top right of the mod menu reads **v3.2.1** instead of the tool's own
+The version line at the top right of the mod menu reads **v3.2.2** instead of the tool's own
 3.0.3. If it still shows 3.0.3, this plugin is not being loaded (check that
 BepInEx/plugins/SBRA.SpeedrunExtras.dll is there and that the game was restarted).
+
+## Design
+
+Flat black and white: one ink colour (white, dimmed to two greys), near black panels, one pixel
+hairlines, square corners everywhere, no gradients and no drop shadow. The plugin does not redraw
+the tool's window - it changes the values the tool itself uses: its corner radius is set to zero,
+its palette fields are forced to grey scale, its text colours are taken back to grey, and its theme
+definitions are greyed so the theme picker is not the one coloured thing left. Layout, padding,
+fonts, sizes and hotkey capture are untouched, because they are still the tool's own code.
+
+Everything the plugin draws itself is built from scratch in the same language: a card is a near
+black rectangle with a one pixel edge, a button is an inset rectangle that inverts to white when
+pressed or selected, the tick box is a flat square with a flat mark inside, and a destructive action
+is marked by being the only inverted (bright) button on screen rather than by being red.
 
 ## What's new
 
