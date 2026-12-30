@@ -3,61 +3,23 @@ accel:
 KVM (version 12) is installed and usable.
 accel
 Loading local repository...                                                     [=========                              ] 25% Loading local repository...       [=========                              ] 25% Fetch remote repository...        [=======================================] 100% Fetch remote repository...       
-Auto-selecting single ABI x86_64
+Auto-selecting single ABI arm64-v8a
 Available Android Virtual Devices:
     Name: test
   Device: pixel_6 (Google)
     Path: /home/runner/.android/avd/test.avd
   Target: Google APIs (Google Inc.)
-          Based on: Android API 35 Tag/ABI: google_apis/x86_64
+          Based on: Android API 35 Tag/ABI: google_apis/arm64-v8a
   Sdcard: 512 MB
 test
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
-t=30s boot_completed=
-t=60s boot_completed=1
+emulator process died at t=30s
 List of devices attached
-emulator-5554	device
 
-INFO         |   androidboot.opengles.version=196608
-INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAALnK0gB35K81912uuMAOUjFU9YosxvBqw+v1+thHzPyiaPoYe/MyHy7eV1tAfvj2ROJ+KZN/9AGwIOoM1RqeDJrFiJb5+QNa3/nxrN7YkB/pKO+wsx9h4PUHw9CuknD+sgttkDdel/cvsyu7mAj6E90C+P3JS2WyNkZIp37KQpYOSUzSGZ2JzyZ4dhLS/bAi39s/mP3hX5xWXIfXjK8A4yKEsHmm/BezaRsrMT8KNLhokVQxM+9yiz9UYswarD8qUhEFW3XvgqguMcIMC59UQaqMvGRN54pMdmWelP81it2QYiVdyomMyl8KVKBntqdRBf/r/cyFsjFD7ofg7UGC5tAKs3W1zht3RxQiqfFLLY55/8z1vcDZ7+AhVDpfUG58EwM14m2AX6k3xFOportHJ3yWRELuaCm4cqrcuZ0ETZ/PQspYo4T94Vew7As81StXM+2E8R3xBUMs9CCmYzd3vIpQw5+SzoazNzMnBFl3QdoInT6UJNNV75KPL2LEgRAb9+wiV4uPIG3jYQsfpHj50Od0XvKM5Z9NgcNnugq0M8k42A8PAyTIdY6lt49enU4QKp+rvazEOaKRx44XecPBxY14faFn9gLFMUpERyrP490SFpGSImit43v1los0+F8GjDxt1UlWkbHdFYyHjRD9xnUEmt2VRPWLHsM4lZZW3Rq68RqflgEAAQA= runner@unknown
-INFO         |   androidboot.qemu.avd_name=test
-INFO         |   androidboot.qemu.camera_hq_edge_processing=0
-INFO         |   androidboot.qemu.camera_protocol_ver=1
-INFO         |   androidboot.qemu.cpuvulkan.version=4206592
-INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
-INFO         |   androidboot.qemu.gltransport.name=pipe
-INFO         |   androidboot.qemu.hwcodec.avcdec=2
-INFO         |   androidboot.qemu.hwcodec.hevcdec=2
-INFO         |   androidboot.qemu.hwcodec.vpxdec=2
-INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
-INFO         |   androidboot.qemu.skin=1080x2400
-INFO         |   androidboot.qemu.virtiowifi=1
-INFO         |   androidboot.qemu.vsync=60
-INFO         |   androidboot.serialno=EMULATOR37X3X10X0
-INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
-INFO         |   androidboot.vbmeta.hash_alg=sha256
-INFO         |   androidboot.vbmeta.size=6720
-INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f68dbc01000 as it is in the protected range from 0x7f67dbc00000 to 0x7f68dbe00000
-pc_memory_init: above 4g size: 40000000
-INFO         | Monitoring duration of emulator setup.
-WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
-INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2943/jwks/44583cf3-7f31-4971-b46f-1a3e50794ad8/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2943/jwks/44583cf3-7f31-4971-b46f-1a3e50794ad8 for jwk keys.
-INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2943.ini
-INFO         | Activated packet streamer for bluetooth emulation
-INFO         | Successfully initialized netsim WiFi
-INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
-INFO         | setDisplayActiveConfig: id:0, 1080x2400
-INFO         | emulatorSetupEnvironment: Environment scene is not required
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 33885 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-OK: killing emulator, bye bye
-OK
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+INFO         | Found systemPath /usr/local/lib/android/sdk/system-images/android-35/google_apis/arm64-v8a/
+FATAL        | Avd's CPU Architecture 'arm64' is not supported by the QEMU2 emulator on x86_64 host. System image must match the host architecture.
+
+error: no emulator detected
