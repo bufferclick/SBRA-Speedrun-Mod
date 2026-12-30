@@ -1,7 +1,7 @@
-SBRA SPEEDRUN MOD v3.1.0  -  INSTALL
+SBRA SPEEDRUN MOD v3.1.1  -  INSTALL
 ====================================
 
-1.  Download   SBRA-Speedrun-Mod-v3.1.0.zip
+1.  Download   SBRA-Speedrun-Mod-v3.1.1.zip
 2.  Extract it. You get three things:  BepInEx/  README.txt  INSTALL.txt
 3.  Select ALL of the extracted contents and copy them.
 4.  Paste them into your SchoolBoy Runaway folder - the folder that contains
@@ -21,14 +21,17 @@ Scroll down: between the "Interface" card and the "Appearance" card there is now
 "Camera" card with one switch:
 
     Camera
-    Disable view bobbing                       [ Enabled / Disabled ]
+    View bobbing                               [ Enabled / Disabled ]
+
+"Disabled" means the camera no longer bobs. The row is written from the camera's point of
+view, so it always states what the bobbing is doing.
 
 Press your restart hotkey (yours is  T ) while in a run:
 the level reloads immediately - no loading bar, no main menu, no intro.
 
 If you want proof, open  BepInEx/LogOutput.log  after starting the game and look for:
 
-    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.0.0 loaded. View bobbing: ... | instant restart: on.
+    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.1.0 loaded. View bobbing: ... | instant restart: on.
     [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.ModMenu.DrawAppearance (...)
     [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.GameStateService.TryRestart (...)
     [Info : SBRA Speedrun Extras] Hooked LinkedSquad.PlayerControls.FP_Head.LateUpdate (...)

@@ -42,7 +42,7 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "1.1.0";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -67,6 +67,7 @@ namespace SbraSpeedrunExtras
         public ConfigEntry<bool> DisableViewBobbing;
         public ConfigEntry<bool> InstantRestart;
         public ConfigEntry<string> RestartScene;
+        public ConfigEntry<bool> PreloadLevel;
 
         // ---------------------------------------------------------------- state
 
@@ -77,6 +78,20 @@ namespace SbraSpeedrunExtras
         private bool _legacyHooked;
         private float _nextAttempt;
         internal float _lastRestartAt = -100f;
+
+        // Only the mod's own restart hotkey may take the instant path. The game's UI wires
+        // several of its buttons (including "leave to main menu") to GameManager.RestartGame
+        // through UnityEvents, so that method must keep its original behaviour unless we are
+        // inside a restart this plugin itself asked for.
+        private float _restartIntentUntil = -100f;
+
+        // background preload of the level scene, see Restart/Preload level in background
+        private AsyncOperation _preload;
+        private string _preloadedScene;
+        private float _levelEnteredAt = -100f;
+        private float _nextPreloadAttempt;
+        private float _restartIssuedAt = -100f;
+        private string _restartTargetScene;
 
         // mod-menu widgets, resolved by reflection
         private MethodInfo _beginCard;
@@ -107,6 +122,13 @@ namespace SbraSpeedrunExtras
             RestartScene = Config.Bind("Restart", "Restart scene", "Level_A",
                 "Scene loaded by the instant restart. The game's own loading screen always " +
                 "returns to Level_A. Use 'current' to reload whatever scene you are in.");
+            PreloadLevel = Config.Bind("Restart", "Preload level in background", true,
+                "Keeps a copy of the level scene already loaded in the background while you " +
+                "play, so restarting only has to switch to it instead of loading the house from " +
+                "scratch - that is what removes the multi-second pause on the restart key. " +
+                "Costs some extra memory. Set to false if restarts ever behave oddly.");
+
+            try { SceneManager.activeSceneChanged += OnActiveSceneChanged; } catch { }
 
             _harmony = new Harmony(PluginGuid);
 
@@ -134,10 +156,84 @@ namespace SbraSpeedrunExtras
 
         private void Update()
         {
+            try { MaintainPreload(); } catch (Exception e) { LogProblem("preload", e); }
+
             if (IsComplete) return;
             if (Time.realtimeSinceStartup < _nextAttempt) return;
             _nextAttempt = Time.realtimeSinceStartup + 3f;
             TryHookEverything();
+        }
+
+        private void OnActiveSceneChanged(UnityEngine.SceneManagement.Scene from,
+                                          UnityEngine.SceneManagement.Scene to)
+        {
+            _levelEnteredAt = Time.realtimeSinceStartup;
+
+            if (_restartIssuedAt > 0f)
+            {
+                float took = Time.realtimeSinceStartup - _restartIssuedAt;
+                _restartIssuedAt = -100f;
+                if (string.IsNullOrEmpty(_restartTargetScene) ||
+                    string.Equals(to.name, _restartTargetScene, StringComparison.OrdinalIgnoreCase))
+                {
+                    Logger.LogInfo("Instant restart: '" + to.name + "' became the active scene " +
+                                   took.ToString("0.00") + " s after the key was pressed.");
+                }
+                _restartTargetScene = null;
+            }
+        }
+
+        /// <summary>
+        /// Keeps exactly one copy of the level scene loaded in the background and waiting to be
+        /// activated. The operation stops at 90% (Unity holds it there while allowSceneActivation
+        /// is false) and the restart just opens the gate, so no loading work happens then.
+        /// </summary>
+        private void MaintainPreload()
+        {
+            if (!PreloadLevel.Value || !InstantRestart.Value)
+            {
+                _preload = null;
+                _preloadedScene = null;
+                return;
+            }
+
+            string current;
+            try { current = SceneManager.GetActiveScene().name; }
+            catch { return; }
+            string target = ResolveRestartScene();
+            if (string.IsNullOrEmpty(target) ||
+                !string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
+            {
+                // sitting in a menu or in another level: nothing worth staging
+                _preload = null;
+                _preloadedScene = null;
+                return;
+            }
+
+            if (_preload != null && _preloadedScene == target) return;   // already staged
+            if (Time.realtimeSinceStartup - _levelEnteredAt < 2f) return; // let the level settle
+            if (_restartIssuedAt > 0f) return;
+            if (Time.realtimeSinceStartup < _nextPreloadAttempt) return;  // backed off
+
+            try
+            {
+                AsyncOperation op = SceneManager.LoadSceneAsync(target);
+                if (op == null) return;
+                op.allowSceneActivation = false;
+                _preload = op;
+                _preloadedScene = target;
+                Logger.LogInfo("Level '" + target + "' is preloaded in the background; restarts " +
+                               "now switch into it instead of loading it.");
+            }
+            catch (Exception e)
+            {
+                // Most likely this Unity build refuses a second load of the scene that is
+                // already active. Stop trying for a while and restart the slow way.
+                _preload = null;
+                _preloadedScene = null;
+                _nextPreloadAttempt = Time.realtimeSinceStartup + 60f;
+                LogProblem("level preload", e);
+            }
         }
 
         private void OnDestroy()
@@ -255,8 +351,9 @@ namespace SbraSpeedrunExtras
 
                 if (_drawToggle != null && _locKeysRegistered)
                 {
-                    object result = _drawToggle.Invoke(menu, new object[] { ToggleKey, current, true });
-                    if (result is bool flagged) next = flagged;
+                    // value as the player reads it: is the camera bobbing?
+                    object result = _drawToggle.Invoke(menu, new object[] { ToggleKey, !current, true });
+                    if (result is bool flagged) next = !flagged;
                 }
                 else
                 {
@@ -320,16 +417,24 @@ namespace SbraSpeedrunExtras
             if (strings == null) return;
             if (!strings.ContainsKey(CardKey))
                 strings[CardKey] = new[] { "Camera", "Камера" };
+            // The menu's toggle prints "Enabled"/"Disabled" for whatever value it is given, so
+            // the row has to be named after the camera effect itself and given the value of the
+            // effect - otherwise switching bobbing off would read "Disable view bobbing: Enabled".
             if (!strings.ContainsKey(ToggleKey))
-                strings[ToggleKey] = new[] { "Disable view bobbing", "Отключить покачивание камеры" };
+                strings[ToggleKey] = new[] { "View bobbing", "Покачивание камеры" };
             _locKeysRegistered = true;
         }
 
+        /// <summary>
+        /// Only used if the installed menu has no DrawToggle(string, bool, bool) to borrow.
+        /// Like the mod's own row it states whether the camera is bobbing, so a turned-off
+        /// bobbing reads "View bobbing - Disabled".
+        /// </summary>
         private bool DrawFallbackToggle(bool current)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(Text(ToggleKey), GUILayout.ExpandWidth(true));
-            string state = current ? Text("Enabled") : Text("Disabled");
+            string state = current ? Text("Disabled") : Text("Enabled");
             bool clicked = GUILayout.Button(state, GUILayout.Width(88f), GUILayout.Height(34f));
             GUILayout.EndHorizontal();
             return clicked ? !current : current;
@@ -338,7 +443,7 @@ namespace SbraSpeedrunExtras
         private static readonly Dictionary<string, string[]> FallbackText = new Dictionary<string, string[]>
         {
             { CardKey, new[] { "Camera", "Камера" } },
-            { ToggleKey, new[] { "Disable view bobbing", "Отключить покачивание камеры" } },
+            { ToggleKey, new[] { "View bobbing", "Покачивание камеры" } },
             { "Enabled", new[] { "Enabled", "Включено" } },
             { "Disabled", new[] { "Disabled", "Выключено" } },
         };
@@ -571,6 +676,32 @@ namespace SbraSpeedrunExtras
                 SetField(session, "needWakeUp", false);
                 SetField(session, "needSkipMenu", true);
 
+                _restartIssuedAt = Time.realtimeSinceStartup;
+                _restartTargetScene = scene;
+
+                AsyncOperation staged = _preload;
+                _preload = null;
+                _preloadedScene = null;
+
+                if (staged != null)
+                {
+                    // The house is already loaded and waiting: open the gate. If it had not
+                    // finished loading yet this simply behaves like a normal async load.
+                    try
+                    {
+                        staged.allowSceneActivation = true;
+                        _lastRestartAt = Time.unscaledTime;
+                        Logger.LogInfo("Instant restart: switched to the preloaded '" + scene +
+                                       "' (" + (staged.progress * 100f).ToString("0") + "% loaded, " +
+                                       "no loading screen, no menu, no intro).");
+                        return true;
+                    }
+                    catch (Exception e)
+                    {
+                        LogProblem("activating the preloaded level", e);
+                    }
+                }
+
                 SceneManager.LoadScene(scene);
                 _lastRestartAt = Time.unscaledTime;
                 Logger.LogInfo("Instant restart: loaded '" + scene + "' directly " +
@@ -791,6 +922,11 @@ namespace SbraSpeedrunExtras
                 }
                 if (!CanRestart(__instance)) return true;
 
+                // Declare the intent first: if the mod then reaches the game's own RestartGame
+                // (older versions of the tool do exactly that) the prefix there is allowed to
+                // take the instant path too.
+                p._restartIntentUntil = Time.unscaledTime + 3f;
+
                 object manager = ReadField(__instance, "_manager");
                 if (manager == null) manager = p.FindGameManager();
                 if (manager == null) return true;
@@ -798,16 +934,25 @@ namespace SbraSpeedrunExtras
                 if (p.DoInstantRestart(manager))
                 {
                     __result = true;
+                    p._restartIntentUntil = -100f;
                     return false;
                 }
+                p._restartIntentUntil = -100f;
                 return true;
             }
 
-            /// <summary>Prefix on GameManager.RestartGame - the game's own restart button.</summary>
+            /// <summary>
+            /// Prefix on GameManager.RestartGame. The game calls this method for more than one
+            /// reason - the pause menu's "leave to the main menu" button runs it as well - so it
+            /// is only diverted while the mod's restart hotkey is in flight. Any other caller
+            /// keeps the original behaviour and ends up in the menu like before.
+            /// </summary>
             public static bool RestartGamePrefix(object __instance)
             {
                 var p = Instance;
                 if (p == null || !p.InstantRestart.Value) return true;
+                if (Time.unscaledTime > p._restartIntentUntil) return true;   // not our restart
+                p._restartIntentUntil = -100f;
                 if (Time.unscaledTime - p._lastRestartAt < 0.5f) return false;
                 if (p.DoInstantRestart(__instance)) return false;
                 return true;

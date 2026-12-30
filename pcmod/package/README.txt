@@ -11,16 +11,18 @@ original files and can remove this at any time.
 
 ## What's new
 
-### 1. "Disable view bobbing" - a real switch in the mod menu
+### 1. A "view bobbing" switch in the mod menu
 
 Mod menu -> **Settings** tab -> new **Camera** card:
 
     Camera
-    Disable view bobbing            [ Enabled / Disabled ]
+    View bobbing                    [ Enabled / Disabled ]
+
+The row describes the camera, so it reads the way you would expect: when the bobbing is
+gone it says **Disabled**, and switching it to Enabled brings the bobbing back.
 
 It uses the mod's own card and switch widgets, so it matches the theme, the UI scale and
-the Russian / English language of the menu (Russian label: «Отключить покачивание
-камеры»). Flipping it takes effect immediately, mid-run, and the choice is saved to
+the Russian / English language of the menu (Russian label: «Покачивание камеры»). Flipping it takes effect immediately, mid-run, and the choice is saved to
 `BepInEx/config/sbra.speedrun.extras.cfg`.
 
 What it does: right before the game applies head movement each frame, the bobbing
@@ -44,11 +46,22 @@ Now, when you press your restart hotkey (or click the game's own restart button)
    exactly like the game's own restart does;
 2. sets the game's own `SessionManager.needSkipMenu = true` and `needWakeUp = false`
    flags - the flags the developers use to start gameplay directly;
-3. loads the level scene **directly**, skipping the Loading screen entirely.
+3. switches to the level scene **directly**, skipping the Loading screen entirely.
+
+About the pause you still feel the first time: a Unity scene has to be built before it can
+be shown, and that work - not the loading screen - was the bulk of the delay. So the mod now
+does that work *while you are running*: a couple of seconds after a run starts it loads a
+second copy of the level in the background and parks it at 90%, and your restart key just
+opens the gate on it. That is why the restart no longer stalls. It costs some extra RAM;
+`Preload level in background = false` in the config goes back to loading on key press.
 
 `GameManager.Start()` sees `needSkipMenu` and calls `StartGame()` itself one frame later,
 so you are back in control as soon as the level is ready. There is no loading bar, no
 menu, no "press to start" and no intro cutscene.
+
+Only your restart hotkey takes this path. The game's own UI also calls its restart method -
+that is how "leave to the main menu" works - so those buttons keep their original behaviour
+and still land on the menu instead of dropping you into a new run.
 
 Same difficulty, same everything else: the restart never touches the difficulty setting,
 practice mode, the item preset or the gate code - the speedrun tool re-applies its run
@@ -78,6 +91,9 @@ is closed):
     Instant restart = true            # false = go back to the game's own restart
     Restart scene = Level_A           # scene the instant restart loads.
                                       # "current" = reload whatever scene you are in.
+    Preload level in background = true  # keep the level loaded so the restart is instant.
+                                      # false = load it when you press the key (short pause,
+                                      # less memory).
 
 The game's own restart always returns to `Level_A` (its loading screen hard-codes that),
 so `Level_A` is the default here too.
@@ -95,7 +111,11 @@ Open `BepInEx/LogOutput.log` and search for `SBRA Speedrun Extras`:
 * `Hooked ... .TryRestart` / `Hooked ... .RestartGame` - instant restart is active.
 * `Hooked ... .ModMenu.DrawAppearance` - the switch is in the menu.
 * `Hooked ... .FP_Head.LateUpdate` - view bobbing control is active.
-* `Instant restart: loaded 'Level_A' directly` - printed every time you press the key.
+* `Level 'Level_A' is preloaded in the background` - instant restarts skip the load.
+* `Instant restart: switched to the preloaded 'Level_A'` / `loaded 'Level_A' directly` -
+  printed every time you press the key.
+* `Instant restart: 'Level_A' became the active scene 0.42 s after the key was pressed.` -
+  the actual measured restart time, so you can see what the switch changed.
 
 If the hooks are missing, check that `BepInEx/plugins/SchoolBoyMod.dll` is present and
 that the game is up to date; the plugin retries on its own for the first few seconds

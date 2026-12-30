@@ -4,12 +4,12 @@ Speedrun tooling for **SchoolBoy Runaway** (SBRA) — PC (BepInEx) and Android.
 
 ## PC — Schoolboy Speedrun Tool extras
 
-Latest release: **[v3.1.0 — menu toggle for view bobbing + instant restart](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.1.0-menu-toggle-instant-restart)**
-([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.1.0-menu-toggle-instant-restart/SBRA-Speedrun-Mod-v3.1.0.zip))
+Latest release: **[v3.1.1 — instant restart, fixed menu wording](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.1.1-instant-restart-menu-wording)**
+([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.1.1-instant-restart-menu-wording/SBRA-Speedrun-Mod-v3.1.1.zip))
 
 ### Install
 
-1. Download `SBRA-Speedrun-Mod-v3.1.0.zip` from the release.
+1. Download `SBRA-Speedrun-Mod-v3.1.1.zip` from the release.
 2. Extract it anywhere.
 3. Copy **all** contents of the extracted folder.
 4. Paste them into your `SchoolBoy Runaway` folder (the one with `SchoolBoy Runaway.exe`), choose **replace**.
@@ -21,7 +21,7 @@ your configs, presets and records are untouched.
 
 ### What it does
 
-* **`Disable view bobbing`** — a real switch in the mod menu: **Settings** tab → **Camera** card.
+* **View bobbing switch** in the mod menu: **Settings** tab → **Camera** card → `View bobbing`.
   It zeroes `HeadBob.BobHeight` / `BobSideMovement` / `BobSwayAngle` before the camera head applies
   them, so the view stops bobbing while walking/running (look controls, jump-land spring and the
   mirror-world camera all still behave normally). Applies instantly, mid-run, and is remembered.
