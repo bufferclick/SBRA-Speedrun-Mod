@@ -1,0 +1,17 @@
+# build diagnostics 2026-12-30T21:58:11Z
+
+  Determining projects to restore...
+  Restored /home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj (in 70 ms).
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(171,16): error CS1069: The type name 'Font' could not be found in the namespace 'UnityEngine'. This type has been forwarded to assembly 'UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' Consider adding a reference to that assembly. [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(169,16): error CS1069: The type name 'Font' could not be found in the namespace 'UnityEngine'. This type has been forwarded to assembly 'UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' Consider adding a reference to that assembly. [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(241,34): error CS0102: The type 'MenuSkin' already contains a definition for 'Card' [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+
+Build FAILED.
+
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(171,16): error CS1069: The type name 'Font' could not be found in the namespace 'UnityEngine'. This type has been forwarded to assembly 'UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' Consider adding a reference to that assembly. [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(169,16): error CS1069: The type name 'Font' could not be found in the namespace 'UnityEngine'. This type has been forwarded to assembly 'UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' Consider adding a reference to that assembly. [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/src/MenuSkin.cs(241,34): error CS0102: The type 'MenuSkin' already contains a definition for 'Card' [/home/runner/work/SBRA-Speedrun-Mod/SBRA-Speedrun-Mod/pcmod/SBRA.SpeedrunExtras.csproj]
+    0 Warning(s)
+    3 Error(s)
+
+Time Elapsed 00:00:07.99
