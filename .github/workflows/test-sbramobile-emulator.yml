@@ -73,6 +73,12 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n test -p "$ANDROID_AVD_HOME/test.avd" -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
           avdmanager list avd >> emutest/boot.txt 2>&1
+          # Lower LCD resolution: far cheaper fragment work under SwiftShader.
+          {
+            echo "hw.lcd.width=720"
+            echo "hw.lcd.height=1280"
+            echo "hw.lcd.density=160"
+          } >> "$ANDROID_AVD_HOME/test.avd/config.ini"
           "$EMU" -list-avds >> emutest/boot.txt 2>&1
           nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-audio \
             -no-boot-anim -camera-back none -memory 4096 -cores 4 -no-snapshot \
@@ -117,28 +123,41 @@ jobs:
             [ -z "$P" ] && ALIVE=0
           }
           record_pid right-after-launch
+          # Dismiss Android system dialogs ("Viewing full screen", ANR) if present.
+          dismiss_dialogs() {
+            for TXT in "Got it" "Wait"; do
+              timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+              timeout 60 adb exec-out cat /sdcard/ui.xml > emutest/ui-dialog.xml 2>/dev/null
+              CXCY=$(python3 -c "import re,sys; s=open('emutest/ui-dialog.xml').read(); m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" "$TXT" 2>/dev/null)
+              echo "dismiss $TXT: ${CXCY:-none}" >> emutest/pids.txt
+              [ -n "$CXCY" ] && timeout 30 adb shell input tap $CXCY >> emutest/pids.txt 2>&1
+            done
+          }
           sleep 20
-          # Dismiss Android's immersive-mode "Viewing full screen" dialog if present.
-          timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-          timeout 60 adb exec-out cat /sdcard/ui.xml > emutest/ui-dialog.xml 2>/dev/null
-          CXCY=$(python3 -c "import re; s=open('emutest/ui-dialog.xml').read(); m=re.search(r'text=\"Got it\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" 2>/dev/null)
-          echo "dismiss tap: ${CXCY:-none}" >> emutest/pids.txt
-          [ -n "$CXCY" ] && timeout 30 adb shell input tap $CXCY >> emutest/pids.txt 2>&1
-          sleep 10
+          dismiss_dialogs
           record_pid after-dismiss
-          sleep 150
-          record_pid after180
+          sleep 270
+          dismiss_dialogs
+          record_pid after300
           timeout 60 adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
           timeout 120 adb logcat -d > emutest/logcat-early.txt 2>/dev/null
           if [ "$ALIVE" = "1" ]; then
             sleep 300
-            record_pid after480
+            dismiss_dialogs
+            record_pid after600
             timeout 60 adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
           fi
           if [ "$ALIVE" = "1" ]; then
             sleep 300
-            record_pid after780
+            dismiss_dialogs
+            record_pid after900
             timeout 60 adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
+          fi
+          if [ "$ALIVE" = "1" ]; then
+            sleep 300
+            dismiss_dialogs
+            record_pid after1200
+            timeout 60 adb exec-out screencap -p > emutest/shot4.png 2>/dev/null
           fi
           record_pid final
           timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
