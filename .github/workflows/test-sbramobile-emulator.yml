@@ -52,21 +52,22 @@ jobs:
           ls -la /dev/kvm >> emutest/boot.txt 2>&1
           uname -m >> emutest/boot.txt 2>&1
 
-      - name: Install Android SDK manually (setup-android has no ARM runner support)
+      - name: Probe preinstalled Android SDK on this runner
         run: |
-          set -e
-          mkdir -p "$HOME/android-sdk/cmdline-tools"
-          curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q /tmp/cmdtools.zip -d "$HOME/android-sdk/cmdline-tools"
-          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
-          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
-          echo "$HOME/android-sdk/cmdline-tools/latest/bin:$HOME/android-sdk/platform-tools:$HOME/android-sdk/emulator:$HOME/android-sdk/build-tools/35.0.0" >> "$GITHUB_PATH"
-          export ANDROID_HOME="$HOME/android-sdk"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          java -version >> emutest/boot.txt 2>&1 || true
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;arm64-v8a" >> emutest/boot.txt 2>&1
-          ls "$ANDROID_HOME/emulator" >> emutest/boot.txt 2>&1
+          set +e
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+            which sdkmanager adb emulator avdmanager java 2>&1
+            ls /usr/local/lib/android/sdk 2>&1
+            ls /usr/local/lib/android/sdk/emulator 2>&1 | head -n 5
+            ls /usr/local/lib/android/sdk/system-images 2>&1
+            ls "$HOME/android-sdk" 2>&1
+            ls /opt/android-sdk 2>&1
+            find /usr/local/lib/android -maxdepth 3 -name 'emulator*' 2>/dev/null | head
+            find /opt /usr/local -maxdepth 4 -name sdkmanager -type f 2>/dev/null | head
+          } >> emutest/boot.txt 2>&1
+          true
 
       - name: Create AVD and start emulator
         run: |
