@@ -46,16 +46,30 @@ position/rotation, timer state, difficulty, preset, gate code, splits. Same Reco
 3-run rotation, plus split comparison between runs. Truly free at runtime, nothing to download.
 No .mp4 — the route can be replayed/analysed, not watched.
 
-## What I need from you
+## What shipped (v3.2.0)
 
-1. **A or B?** (A is the one that matches "download these runs as .mp4 60fps".)
-2. For A: your exact **window title** (`SchoolBoy Runaway`?) and your resolution — `gdigrab`
-   grabs a window by title, and a wrong title silently yields an empty file.
-3. For A: OK to add ~90 MB `ffmpeg.exe` to the release zip, or do you already have ffmpeg and want
-   `Recorder/ffmpeg path` to point at it?
-4. Is recording *always* wanted, or should it start with a key (e.g. `F9` toggles "record my runs")?
-   Always-on capture is the part most likely to cost frames.
+Option A, in a **Runs / recover** card that now sits under the Controls card in the mod menu:
 
-Interim answer while you decide, if you want recordings tonight: OBS's **Replay Buffer** set to
-"save last 3" plus a hotkey is the same feature, and it is the only 60 fps capture path that is
-already guaranteed to work on your machine.
+* One button turns recording on/off (`[Recorder] Enabled`, default **off**, so the mod never
+  spawns a process the player did not ask for).
+* `RunRecorder.StartNewRun` is called from the `GameManager.StartGame` postfix; `StopCurrent`
+  from the restart path, from the level-change handler and from `Application.quitting`.
+* Clip names `run-yyyyMMdd-HHmmss_3m42s.mp4`; the newest 3 survive, a `.keep` marker file
+  protects one, and the card lists the last 5 with `keep` / `delete` / `Open runs folder`.
+* ffmpeg is resolved from `BepInEx/tools/ffmpeg.exe` (also tried against the game root and the
+  plugin directory); the card prints the resolved path or `NOT FOUND - <setting>` so a missing
+  binary is visible instead of silent.
+* ffmpeg ships as its **own release asset** (`SBRA-ffmpeg-win64.zip`, 68 MB, unpacking to
+  `BepInEx/tools/ffmpeg.exe`) which keeps the plugin zip at ~28 KB and the install flow
+  unchanged: extract, copy all contents, paste, replace.
+* A wrong capture title produces a 0-byte file rather than an error, so the title is a setting
+  (`[Recorder] window title`, default `SchoolBoy Runaway`).
+
+Memory frugality, per flag, and why it costs no quality: `-tune zerolatency` with
+`rc-lookahead=0` (x264 holds ~1 frame instead of queueing seconds of frames), `ref=2` (smaller
+reference and motion-vector pools), `mbtree=0` (no strength map for a whole GOP), no `-vf scale`
+(the capture is already the window size, so there is no resampling buffer), `-max_muxing_queue_size
+512` (bounded packet queue), `gdigrab -i title=` instead of `:desktop` (only the window rectangle
+is staged), no audio track unless a dshow device is named, and a 25-minute `-t` cap per clip so a
+forgotten recording cannot fill the disk. Quality is set by `-crf 19` (`[Recorder] quality crf`),
+which is visually lossless for gameplay and is untouched by every one of those choices.
