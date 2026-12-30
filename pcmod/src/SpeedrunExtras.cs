@@ -134,16 +134,12 @@ namespace SbraSpeedrunExtras
         private bool _recorderCheckedOnce;
 
         // where in the settings tab the extra cards get drawn
-        private bool _cardHooks;
-        private bool _inSettings;
-        private bool _cardsDrawn;
         private object _menu;
         private int _menuDrawnFrame;
         private int _hookAttempts;
         private string _hookReport = "not hooked yet";
         private readonly List<string> _hookResults = new List<string>();
 
-        private bool _settingsSeen;
         private bool _recTab;
         private int _tabSaved;
         private FieldInfo _tabField;
@@ -541,7 +537,6 @@ namespace SbraSpeedrunExtras
                 bool draw = AddPrefix(MenuTypeName, "Draw", "MenuDrawPrefix");
                 bool window = AddPrefix(MenuTypeName, "DrawWindow", "MenuWindowPrefix");
                 bool appearance = AddPrefix(MenuTypeName, "DrawAppearance", "SettingsPassFallback");
-                bool settingsPre = AddPrefix(MenuTypeName, "DrawSettings", "SettingsPassPrefix");
 
                 // The look: only the corner radius, plus the recordings tab. Everything else about
                 // the palette is done through the tool's own theme objects, once, instead of being
@@ -557,7 +552,7 @@ namespace SbraSpeedrunExtras
                 _hookResults.Add("square:" + (roundedPre ? "yes" : "no")
                                  + " recordings-tab:" + (tabRowPost && settingsBody ? "yes" : "no"));
 
-                _menuHooked = draw || window || appearance || settingsPre;
+                _menuHooked = draw || window || appearance;
                 _hookReport = _hookResults.Count == 0 ? "nothing attempted" : string.Join(", ", _hookResults.ToArray());
                 Logger.LogInfo("Menu hooks - " + _hookReport);
             }
@@ -1902,7 +1897,7 @@ namespace SbraSpeedrunExtras
             /// index is parked out of range on purpose, so no button renders as active; TabRowPostfix
             /// puts it back before the tool reaches its scroll view, which is indexed by that number.
             /// </summary>
-            public static void TabRowPrefix(object __instance, int index)
+            public static void TabRowPrefix(object __instance, [HarmonyArgument(0)] int index)
             {
                 var p = Instance;
                 if (p == null || index != 4 || !p._tabPostOk) return;   // never park without the restore
@@ -1917,7 +1912,7 @@ namespace SbraSpeedrunExtras
             /// per index, and an unknown one would throw), it is the settings tab with its contents
             /// swapped by RecordingsBodyPrefix.
             /// </summary>
-            public static void TabRowPostfix(object __instance, int index)
+            public static void TabRowPostfix(object __instance, [HarmonyArgument(0)] int index)
             {
                 var p = Instance;
                 if (p == null) return;
@@ -1964,14 +1959,6 @@ namespace SbraSpeedrunExtras
 
             // ---------- where the plugin's own cards go ----------
 
-            public static void SettingsPassPrefix(object __instance)
-            {
-                var p = Instance;
-                if (p == null) return;
-                if (__instance != null) p._menu = __instance;
-                p._inSettings = true;
-            }
-
             /// <summary>
             /// The plugin's cards go here, just before the appearance card: inside the settings tab's
             /// own scroll view, which is where v3.1.x drew them and the one position that has worked
@@ -1983,7 +1970,7 @@ namespace SbraSpeedrunExtras
                 var p = Instance;
                 if (p == null || p._recTab) return;
                 if (__instance != null) p._menu = __instance;
-                try { p.DrawSettingsCards(__instance); p._cardsDrawn = true; }
+                try { p.DrawSettingsCards(__instance); }
                 catch (Exception e) { p.LogProblem("cards", e); }
             }
 
