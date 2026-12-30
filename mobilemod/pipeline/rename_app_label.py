@@ -35,6 +35,9 @@ while True:
     if i >= 2 and struct.unpack_from("<H", data, i - 2)[0] == len(old_label):
         struct.pack_into("<H", data, i - 2, len(new_label))
         data[i:i + len(new16)] = new16
+        # Keep the entry spec-compliant: NUL-terminate right after the new label.
+        if i + len(new16) + 2 <= len(data):
+            struct.pack_into("<H", data, i + len(new16), 0)
         count16 += 1
         print(f"utf16 label at {i:#x}: length {len(old_label)} -> {len(new_label)}")
     start = i + 1
@@ -52,6 +55,9 @@ while True:
         data[i - 1] = len(new8)
         data[i - 2] = len(new_label)
         data[i:i + len(new8)] = new8
+        # Keep the entry spec-compliant: NUL-terminate right after the new label.
+        if i + len(new8) < len(data):
+            data[i + len(new8)] = 0
         count8 += 1
         print(f"utf8 label at {i:#x}: length {len(old_label)} -> {len(new_label)}")
     start = i + 1
