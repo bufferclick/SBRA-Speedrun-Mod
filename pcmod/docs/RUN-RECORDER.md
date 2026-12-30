@@ -48,7 +48,9 @@ No .mp4 — the route can be replayed/analysed, not watched.
 
 ## What shipped (v3.2.0)
 
-Option A, in a **Runs / recover** card that now sits under the Controls card in the mod menu:
+Option A, in a **Runs / recover** card that now sits under the Controls card in the mod menu.
+(v3.3.0 moved this off the settings list and onto its own **Recordings** tab in the top row, at the
+player's request; everything below is otherwise as shipped.)
 
 * One button turns recording on/off (`[Recorder] Enabled`, default **off**, so the mod never
   spawns a process the player did not ask for).
