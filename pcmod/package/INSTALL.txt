@@ -1,0 +1,54 @@
+SBRA SPEEDRUN MOD v3.1.0  -  INSTALL
+====================================
+
+1.  Download   SBRA-Speedrun-Mod-v3.1.0.zip
+2.  Extract it. You get three things:  BepInEx/  README.txt  INSTALL.txt
+3.  Select ALL of the extracted contents and copy them.
+4.  Paste them into your SchoolBoy Runaway folder - the folder that contains
+    "SchoolBoy Runaway.exe".
+5.  When Windows asks, choose  Replace the files in the destination.
+6.  Start the game. Done.
+
+Your existing settings, presets and personal bests are kept: the archive contains only
+one plugin file, no game file and no config file is overwritten.
+
+
+CHECK IT WORKED
+---------------
+Press your mod-menu key (yours is set to  F2 ; the mod's default is F8) and open the
+Settings  tab.
+Scroll down: between the "Interface" card and the "Appearance" card there is now a
+"Camera" card with one switch:
+
+    Camera
+    Disable view bobbing                       [ Enabled / Disabled ]
+
+Press your restart hotkey (yours is  T ) while in a run:
+the level reloads immediately - no loading bar, no main menu, no intro.
+
+If you want proof, open  BepInEx/LogOutput.log  after starting the game and look for:
+
+    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.0.0 loaded. View bobbing: ... | instant restart: on.
+    [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.ModMenu.DrawAppearance (...)
+    [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.GameStateService.TryRestart (...)
+    [Info : SBRA Speedrun Extras] Hooked LinkedSquad.PlayerControls.FP_Head.LateUpdate (...)
+
+and, when you restart,
+
+    [Info : SBRA Speedrun Extras] Instant restart: loaded 'Level_A' directly (no loading screen, no menu, no intro).
+
+
+REMOVING IT
+-----------
+Close the game and delete  BepInEx/plugins/SBRA.SpeedrunExtras.dll .
+Nothing else has to be undone - no game file was ever modified.
+
+
+REQUIRES
+--------
+* Windows build of SchoolBoy Runaway with BepInEx 5 already installed
+* the "Schoolboy Speedrun Tool" mod (BepInEx/plugins/SchoolBoyMod.dll) by ybivaett,
+  which provides the mod menu and the restart hotkey. Version 3.0.0 or newer.
+
+See README.txt for what it does and for the extra options in
+BepInEx/config/sbra.speedrun.extras.cfg .

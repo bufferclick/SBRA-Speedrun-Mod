@@ -1,0 +1,7 @@
+# Local working trees (extracted game folder, RE scratch space) — never commit these.
+/build/
+
+# .NET build output. The workflow force-commits only the published plugin DLL.
+**/bin/
+**/obj/
+pcmod/dist/

@@ -1,0 +1,115 @@
+# SBRA Speedrun Extras
+
+**Version:** 1.0.0 (mod pack v3.1.0)
+**Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
+**Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
+**Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
+
+Two quality-of-life additions for practice runs. Neither one edits the game and neither
+one edits the speedrun tool - both are attached at runtime with Harmony, so you keep the
+original files and can remove this at any time.
+
+## What's new
+
+### 1. "Disable view bobbing" - a real switch in the mod menu
+
+Mod menu -> **Settings** tab -> new **Camera** card:
+
+    Camera
+    Disable view bobbing            [ Enabled / Disabled ]
+
+It uses the mod's own card and switch widgets, so it matches the theme, the UI scale and
+the Russian / English language of the menu (Russian label: «Отключить покачивание
+камеры»). Flipping it takes effect immediately, mid-run, and the choice is saved to
+`BepInEx/config/sbra.speedrun.extras.cfg`.
+
+What it does: right before the game applies head movement each frame, the bobbing
+amplitudes of the player's head component are set to zero - vertical bob, side-to-side
+sway and the roll tilt. Everything else about the camera keeps working: looking around,
+footstep sway timing, the jump/land spring, and the water/tilt effects. Turning the switch
+off restores the bobbing instantly, because nothing is permanently written.
+
+Both head scripts are covered (`FP_Head` and the mirror-world `MetelFP_Head`).
+
+### 2. The restart hotkey is actually instant
+
+Your restart key used to run the game's own restart, which opens the **Loading** screen,
+lands on the main menu and then plays the wake-up intro before you can move.
+
+Now, when you press your restart hotkey (or click the game's own restart button), the mod:
+
+1. unpauses audio, sets `Time.timeScale = 1`, restores the cursor and the audio state
+   exactly like the game's own restart does;
+2. sets the game's own `SessionManager.needSkipMenu = true` and `needWakeUp = false`
+   flags - the flags the developers use to start gameplay directly;
+3. loads the level scene **directly**, skipping the Loading screen entirely.
+
+`GameManager.Start()` sees `needSkipMenu` and calls `StartGame()` itself one frame later,
+so you are back in control as soon as the level is ready. There is no loading bar, no
+menu, no "press to start" and no intro cutscene.
+
+Same difficulty, same everything else: the restart never touches the difficulty setting,
+practice mode, the item preset or the gate code - the speedrun tool re-applies its run
+settings to the fresh scene exactly as before.
+
+### Also handled
+
+* If the older standalone `SBRA.ViewBob.dll` (v3.0.3) is still in your plugins folder, it
+  is switched off automatically so that the menu switch is the only control, and its old
+  `DisableViewBobbing = true` setting is carried over into the new one. You can then
+  delete `BepInEx/plugins/SBRA.ViewBob.dll` whenever you like.
+* If the switch cannot be attached (for example the speedrun tool is missing or updated
+  to something unrecognised), the plugin logs a note and does nothing else - the game and
+  the menu keep behaving normally.
+* If the instant restart cannot be prepared safely, the plugin falls back to the game's
+  original restart instead of half-doing it.
+
+## Options
+
+`BepInEx/config/sbra.speedrun.extras.cfg` (created on the first run; edit while the game
+is closed):
+
+    [Camera]
+    Disable view bobbing = false      # same as the switch in the menu
+
+    [Restart]
+    Instant restart = true            # false = go back to the game's own restart
+    Restart scene = Level_A           # scene the instant restart loads.
+                                      # "current" = reload whatever scene you are in.
+
+The game's own restart always returns to `Level_A` (its loading screen hard-codes that),
+so `Level_A` is the default here too.
+
+## Install / update
+
+Extract the archive into the game folder and accept the replacement. See INSTALL.txt.
+Settings, presets and personal bests in `BepInEx/config/` are never overwritten by this
+archive, because it contains none of them.
+
+## Troubleshooting
+
+Open `BepInEx/LogOutput.log` and search for `SBRA Speedrun Extras`:
+
+* `Hooked ... .TryRestart` / `Hooked ... .RestartGame` - instant restart is active.
+* `Hooked ... .ModMenu.DrawAppearance` - the switch is in the menu.
+* `Hooked ... .FP_Head.LateUpdate` - view bobbing control is active.
+* `Instant restart: loaded 'Level_A' directly` - printed every time you press the key.
+
+If the hooks are missing, check that `BepInEx/plugins/SchoolBoyMod.dll` is present and
+that the game is up to date; the plugin retries on its own for the first few seconds
+while the game is still loading assemblies.
+
+Please attach `BepInEx/LogOutput.log` when reporting a problem.
+
+## Uninstall
+
+Delete `BepInEx/plugins/SBRA.SpeedrunExtras.dll` (and optionally
+`BepInEx/config/sbra.speedrun.extras.cfg`). No game or mod file was modified, so there is
+nothing else to restore.
+
+## Credits
+
+* Mod menu, practice mode, timer, presets, gate code and the restart hotkey:
+  **ybivaett** - "Schoolboy Speedrun Tool" 3.0.0 (unmodified, and it stays unmodified).
+* This add-on: built for the SBRA speedrun community. Unofficial fan project, not
+  affiliated with the developers or the publisher of SchoolBoy Runaway.

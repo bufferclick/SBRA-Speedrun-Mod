@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SBRA Speedrun Extras: a BepInEx (5.x, Mono) plugin for the Windows build of
+    SchoolBoy Runaway. It is a companion to the "Schoolboy Speedrun Tool" mod
+    (BepInEx/plugins/SchoolBoyMod.dll) and needs the game's own Unity assemblies
+    only as compile-time references - they are never shipped or modified.
+
+    Built by .github/workflows/build-pc-extras.yml (dotnet build, netstandard2.0).
+    Reference assemblies live in pcmod/refs/ and come from the player's own folder.
+  -->
+
+  <PropertyGroup>
+    <!-- netstandard2.0: the safest common denominator for Unity's Mono runtime with
+         BepInEx 5, and nothing in the plugin needs a newer API surface. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>SBRA.SpeedrunExtras</AssemblyName>
+    <RootNamespace>SbraSpeedrunExtras</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Deterministic>true</Deterministic>
+    <NoWarn>CS0618;CS0619;CS1701;CS1702;CS1591;NU1701</NoWarn>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx">
+      <HintPath>refs/BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>refs/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>refs/UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>refs/UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>refs/UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

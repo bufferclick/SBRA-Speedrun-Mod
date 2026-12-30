@@ -1,0 +1,138 @@
+name: Build and publish PC mod (SpeedrunExtras)
+
+# Compiles BepInEx/plugins/SBRA.SpeedrunExtras.dll, packages the overlay archive and
+# publishes it as a GitHub release. The archive is exactly what you extract and paste
+# over the game folder.
+#
+# Pushes to pcmod/** run it automatically; it can also be started by hand from the
+# Actions tab (workflow_dispatch).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag'
+        required: false
+        default: 'v3.1.0-menu-toggle-instant-restart'
+      publish:
+        description: 'Create / update the GitHub release'
+        type: boolean
+        required: false
+        default: true
+  push:
+    branches:
+      - arena/bad601c8-sbra-speedrun-mod
+    paths:
+      - 'pcmod/**'
+      - '.github/workflows/build-pc-extras.yml'
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: v3.1.0-menu-toggle-instant-restart
+  ASSET_NAME: SBRA-Speedrun-Mod-v3.1.0.zip
+  PLUGIN_DLL: SBRA.SpeedrunExtras.dll
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # lfs: false - this branch stores the 297 MB game archive as an LFS pointer and
+      # the build needs none of it.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build plugin
+        run: |
+          set -o pipefail
+          mkdir -p pcmod/dist
+          dotnet build pcmod/SBRA.SpeedrunExtras.csproj -c Release -o pcmod/dist 2>&1 | tee /tmp/build.log
+          ls -la pcmod/dist
+
+      - name: Verify plugin
+        run: |
+          set -e
+          test -f "pcmod/dist/$PLUGIN_DLL"
+          size=$(stat -c %s "pcmod/dist/$PLUGIN_DLL")
+          echo "built pcmod/dist/$PLUGIN_DLL ($size bytes)"
+          [ "$size" -gt 6000 ] || { echo "plugin looks empty"; exit 1; }
+          # metadata names are ASCII, string literals are UTF-16 - dump both encodings
+          { strings "pcmod/dist/$PLUGIN_DLL"; strings -el "pcmod/dist/$PLUGIN_DLL"; } > /tmp/symbols.txt
+          for name in BepInPlugin sbra.speedrun.extras SchoolBoyPracticeSpeedrunTools.ModMenu DrawAppearance \
+                      GameStateService TryRestart RestartGame LateUpdate headBob BobHeight BobSideMovement \
+                      BobSwayAngle needSkipMenu needWakeUp SessionManager SbraExtrasViewBobbing "Disable view bobbing" \
+                      "BepInEx" "0Harmony" "UnityEngine.CoreModule"; do
+            grep -q "$name" /tmp/symbols.txt || { echo "missing marker: $name"; exit 1; }
+          done
+          echo "plugin verified"
+
+      - name: Package overlay archive
+        run: |
+          set -e
+          TAG="${{ github.event.inputs.tag }}"
+          [ -n "$TAG" ] || TAG="$RELEASE_TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          rm -rf package stage
+          mkdir -p stage/BepInEx/plugins
+          cp "pcmod/dist/$PLUGIN_DLL" stage/BepInEx/plugins/
+          cp pcmod/package/README.txt pcmod/package/INSTALL.txt stage/
+          ( cd stage && zip -X -r "../$ASSET_NAME" BepInEx README.txt INSTALL.txt )
+          ls -la
+          unzip -l "$ASSET_NAME"
+          echo "ARCHIVE=$ASSET_NAME" >> "$GITHUB_ENV"
+
+      - name: Commit the built plugin back to the branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add -f "pcmod/dist/$PLUGIN_DLL"
+          if git diff --cached --quiet; then
+            echo "built plugin unchanged"
+          else
+            git commit -m "PC SpeedrunExtras plugin (CI build) [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || github.event.inputs.publish != 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          NOTES=releases/PC-v3.1.0-notes.md
+          [ -f "$NOTES" ] || NOTES=pcmod/package/README.txt
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "updating release $TAG"
+            gh release edit "$TAG" --title "SBRA Speedrun Mod v3.1.0 (menu toggle for view bobbing + instant restart)" --notes-file "$NOTES"
+            gh release upload "$TAG" "$ARCHIVE" --clobber
+          else
+            gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" \
+              --title "SBRA Speedrun Mod v3.1.0 (menu toggle for view bobbing + instant restart)" \
+              --notes-file "$NOTES"
+          fi
+          gh release view "$TAG" --json tagName,name,assets,url \
+            --jq '{tag:.tagName,title:.name,url:.url,assets:[.assets[]|{name,size}]}'
+
+      - name: Share build diagnostics
+        if: failure()
+        run: |
+          set -e
+          mkdir -p releases
+          { echo "# build diagnostics $(date -u +%FT%TZ)"; echo; sed -n '1,400p' /tmp/build.log; } > releases/pc-extras-build.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add -f releases/pc-extras-build.log
+          git commit -m "PC extras build diagnostics [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"
