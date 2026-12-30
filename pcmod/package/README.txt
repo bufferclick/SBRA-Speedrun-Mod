@@ -27,7 +27,9 @@ What it does: right before the game applies head movement each frame, the bobbin
 amplitudes of the player's head component are set to zero - vertical bob, side-to-side
 sway and the roll tilt. Everything else about the camera keeps working: looking around,
 footstep sway timing, the jump/land spring, and the water/tilt effects. Turning the switch
-off restores the bobbing instantly, because nothing is permanently written.
+off restores the bobbing instantly, mid-run: the plugin remembers each head's original
+amplitudes the first time it switches them off and puts those exact values back, so no
+level reload is needed to get the sway again.
 
 Both head scripts are covered (`FP_Head` and the mirror-world `MetelFP_Head`).
 

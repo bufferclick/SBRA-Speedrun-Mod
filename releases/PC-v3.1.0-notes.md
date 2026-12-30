@@ -13,6 +13,9 @@ Mod menu → **Settings** tab → new **Camera** card → **Disable view bobbing
 * It zeroes the head-bob amplitudes (up/down bob, side sway, roll tilt) right before the
   game applies them, for both `FP_Head` and the mirror-world `MetelFP_Head`. Looking around,
   the jump/land spring and every other camera effect stay untouched.
+* Switching it back **off** also works mid-run: the plugin remembers each head's original
+  amplitudes when it switches them off and puts those exact values back, so you do not have
+  to reload the level to get the bobbing again.
 
 No more separate `SBRA.ViewBob.dll`, config file or `B` hotkey. If that old plugin is still
 in your plugins folder this release switches it off automatically and carries over its setting.

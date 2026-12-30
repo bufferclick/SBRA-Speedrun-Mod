@@ -463,9 +463,11 @@ namespace SbraSpeedrunExtras
             /// <returns>0 nothing changed, 1 bobbing was just switched off, 2 it was restored.</returns>
             public int Apply(object headScript, bool disable, Dictionary<int, BobSnapshot> snapshots)
             {
-                object bob = _head.GetValue(headScript);
+                object raw = _head.GetValue(headScript);
+                UnityEngine.Object bob = raw as UnityEngine.Object;
+                // Unity's == overload reports true here for a missing *and* for a destroyed
+                // component, which is exactly what we want to skip.
                 if (bob == null) return 0;
-                if (bob is UnityEngine.Object alive && alive == null) return 0;   // destroyed component
 
                 int id = ((UnityEngine.Object)headScript).GetInstanceID();
                 float height = (float)_height.GetValue(bob);
