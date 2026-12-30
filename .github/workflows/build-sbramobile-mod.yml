@@ -95,6 +95,11 @@ jobs:
             --native-lib work/libsbramod.so \
             --out work/unsigned.apk 2>&1 | tee -a build.log
 
+      - name: Fix manifest (drop Play split requirements)
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/fix_manifest.py work/unsigned.apk 2>&1 | tee -a build.log
+
       - name: Rename bundle ID
         run: |
           set -o pipefail
@@ -117,17 +122,20 @@ jobs:
             --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
             --out dist/SchoolBoyRunaway-Mobile-Mod.apk work/aligned.apk
           "$BT/apksigner" verify --verbose dist/SchoolBoyRunaway-Mobile-Mod.apk
+          "$BT/aapt2" dump badging dist/SchoolBoyRunaway-Mobile-Mod.apk | head -30
           ls -la dist/
 
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile-mod-v2
-          name: SBRA Mobile Mod v2
+          tag_name: sbramobile-mod-v3
+          name: SBRA Mobile Mod v3
           body: |
             SchoolBoy Runaway (Android, IL2CPP) with the Schoolboy Speedrun Tool mobile port injected and re-signed.
 
             **Bundle ID:** `com.sbramobile.schoolboy.runaway` (changed from the original `com.LinkedSquad.SchoolBoyRunaway`), so this modded build installs **alongside** the original game — you'll have two icons, saves/settings are separate.
+
+            **v3 fix:** v1/v2 failed to install ("App not installed") because the manifest still declared Play split requirements (`requiredSplitTypes` / `com.android.vending.splits.required`). Those are now stripped so the merged single APK installs standalone.
 
             **Install:** download the APK below on your phone and open it (allow installs from browser/files). No need to uninstall the original game.
 
