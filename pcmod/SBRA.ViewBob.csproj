@@ -12,6 +12,10 @@
       <HintPath>../SBRA/BepInEx/core/BepInEx.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>../SBRA/SchoolBoy Runaway_Data/Managed/UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>../SBRA/SchoolBoy Runaway_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
