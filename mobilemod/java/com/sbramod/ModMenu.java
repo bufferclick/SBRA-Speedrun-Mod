@@ -44,8 +44,16 @@ public class ModMenu {
     private static final int BIT_ENDINGS = 16;
 
     private static boolean nativeLoaded = false;
+    private static boolean nativeLoadAttempted = false;
 
-    static {
+    /**
+     * Load the native library lazily (first poll, ~1.5s after launch) instead
+     * of from <clinit> during Activity.onCreate. Loading there raced Unity's
+     * own native/IL2CPP startup and could kill the process before the menu.
+     */
+    private static void ensureNativeLoaded() {
+        if (nativeLoaded || nativeLoadAttempted) return;
+        nativeLoadAttempted = true;
         try {
             System.loadLibrary("sbramod");
             nativeLoaded = true;
@@ -61,26 +69,31 @@ public class ModMenu {
     private static native boolean nativeSetTargetFps(int fps);
 
     private static boolean nIsReady() {
+        ensureNativeLoaded();
         if (!nativeLoaded) return false;
         try { return nativeIsReady(); } catch (Throwable t) { return false; }
     }
 
     private static int nState() {
+        ensureNativeLoaded();
         if (!nativeLoaded) return 0;
         try { return nativeGetUiState(); } catch (Throwable t) { return 0; }
     }
 
     private static boolean nRestart() {
+        ensureNativeLoaded();
         if (!nativeLoaded) return false;
         try { return nativeRestart(); } catch (Throwable t) { return false; }
     }
 
     private static boolean nCheckMarker() {
+        ensureNativeLoaded();
         if (!nativeLoaded) return false;
         try { return nativeCheckMarker(); } catch (Throwable t) { return false; }
     }
 
     private static boolean nSetFps(int fps) {
+        ensureNativeLoaded();
         if (!nativeLoaded) return false;
         try { return nativeSetTargetFps(fps); } catch (Throwable t) { return false; }
     }
@@ -106,6 +119,8 @@ public class ModMenu {
     private boolean runEnded = false;
     private boolean prevInGame = false;
     private boolean prevDead = false;
+    private boolean buildScheduled = false;
+    private boolean overlayBuilt = false;
     private long runStartMs = 0;
 
     private ModMenu(Activity activity) {
@@ -116,11 +131,33 @@ public class ModMenu {
     /** Called from UnityPlayerActivity.onCreate (patched in by the build pipeline). */
     public static void attach(Activity activity) {
         try {
-            if (instance != null && instance.root != null && instance.root.getParent() != null) {
+            if (instance != null && instance.activity == activity
+                    && (instance.buildScheduled || instance.overlayBuilt)) {
                 return;
             }
-            instance = new ModMenu(activity);
-            instance.buildAndShow();
+            final ModMenu self = new ModMenu(activity);
+            instance = self;
+            self.buildScheduled = true;
+            // Delay until Unity has created its player view and IL2CPP is up.
+            // Building/loading the native bridge during onCreate raced Unity
+            // startup and crashed the game instantly on launch.
+            Runnable build = () -> {
+                self.buildScheduled = false;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                try {
+                    ensureNativeLoaded();
+                    self.buildAndShow();
+                } catch (Throwable t) {
+                    try {
+                        Toast.makeText(activity, "SBRA Mod failed to start: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) { }
+                }
+            };
+            if (activity.getWindow() != null) {
+                activity.getWindow().getDecorView().postDelayed(build, 1500);
+            } else {
+                new Handler(Looper.getMainLooper()).postDelayed(build, 1500);
+            }
         } catch (Throwable t) {
             // Never break the game because of the overlay.
             try {
@@ -134,6 +171,7 @@ public class ModMenu {
     }
 
     private void buildAndShow() {
+        overlayBuilt = true;
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         root = new FrameLayout(activity);
         root.setLayoutParams(new FrameLayout.LayoutParams(

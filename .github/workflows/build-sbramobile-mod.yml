@@ -128,14 +128,16 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile-mod-v3
-          name: SBRA Mobile Mod v3
+          tag_name: sbramobile-mod-v4
+          name: SBRA Mobile Mod v4
           body: |
             SchoolBoy Runaway (Android, IL2CPP) with the Schoolboy Speedrun Tool mobile port injected and re-signed.
 
             **Bundle ID:** `com.sbramobile.schoolboy.runaway` (changed from the original `com.LinkedSquad.SchoolBoyRunaway`), so this modded build installs **alongside** the original game — you'll have two icons, saves/settings are separate.
 
             **v3 fix:** v1/v2 failed to install ("App not installed") because the manifest still declared Play split requirements (`requiredSplitTypes` / `com.android.vending.splits.required`). Those are now stripped so the merged single APK installs standalone.
+
+            **v4 fix:** v3 crashed instantly on launch. The mod's native bridge started a background thread during `onCreate` that called IL2CPP APIs while Unity was still initializing. v4 removes that thread, loads IL2CPP lazily from the main thread, and delays the overlay by ~1.5s after launch.
 
             **Install:** download the APK below on your phone and open it (allow installs from browser/files). No need to uninstall the original game.
 

@@ -79,6 +79,8 @@ static JavaVM* g_vm = nullptr;
 static bool g_symbolsOk = false;
 static bool g_ready = false;
 static std::mutex g_mutex;
+static std::chrono::steady_clock::time_point g_lastResolveAttempt;
+static bool g_lastResolveAttemptSet = false;
 static void* g_il2cppHandle = nullptr;
 
 // ---- cached game classes / methods / fields ----
@@ -207,9 +209,31 @@ static Il2CppFieldInfo* getField(Il2CppClass* klass, const char* name) {
     return g_get_field(klass, name);
 }
 
+static bool ensureSymbolsLocked() {
+    if (g_symbolsOk) return true;
+    if (!g_il2cppHandle) {
+        g_il2cppHandle = dlopen("libil2cpp.so", RTLD_NOW | RTLD_GLOBAL);
+        if (!g_il2cppHandle) return false;
+    }
+    return resolveSymbols(g_il2cppHandle);
+}
+
 static bool ensureResolvedLocked() {
-    if (!g_symbolsOk) return false;
     if (g_ready) return true;
+    // Throttle full resolve attempts to ~1.3 Hz max. Before the runtime is
+    // up (or while a class is still missing) the poll loop calls this every
+    // 200 ms; re-scanning every image that often is wasteful and, from any
+    // thread other than Unity's main thread, unsafe during il2cpp_init.
+    {
+        auto now = std::chrono::steady_clock::now();
+        if (g_lastResolveAttemptSet
+                && now - g_lastResolveAttempt < std::chrono::milliseconds(750)) {
+            return false;
+        }
+        g_lastResolveAttempt = now;
+        g_lastResolveAttemptSet = true;
+    }
+    if (!ensureSymbolsLocked()) return false;
     if (!ensureThreadAttached()) return false;
 
     auto images = allImages();
@@ -431,38 +455,11 @@ static bool checkMarkerLocked() {
     return ok;
 }
 
-static void initThread() {
-    for (int i = 0; i < 480 && !g_il2cppHandle; i++) {
-        g_il2cppHandle = dlopen("libil2cpp.so", RTLD_NOW | RTLD_GLOBAL);
-        if (!g_il2cppHandle) std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    }
-    if (!g_il2cppHandle) {
-        LOGE("libil2cpp.so not found");
-        return;
-    }
-    {
-        std::lock_guard<std::mutex> lock(g_mutex);
-        if (!resolveSymbols(g_il2cppHandle)) {
-            LOGE("il2cpp symbols incomplete");
-            return;
-        }
-    }
-    for (int i = 0; i < 480; i++) {
-        {
-            std::lock_guard<std::mutex> lock(g_mutex);
-            if (ensureResolvedLocked()) break;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
-    }
-    LOGI("init thread done, ready=%d", g_ready ? 1 : 0);
-}
-
 // ---- JNI entry points (called from com.sbramod.ModMenu) ----
 
 extern "C" JNIEXPORT jint JNICALL
 Java_com_sbramod_ModMenu_nativeIsReady(JNIEnv*, jclass) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (!g_symbolsOk && g_il2cppHandle) resolveSymbols(g_il2cppHandle);
     bool ok = ensureResolvedLocked();
     return ok ? JNI_TRUE : JNI_FALSE;
 }
@@ -518,9 +515,10 @@ Java_com_sbramod_ModMenu_nativeSetTargetFps(JNIEnv*, jclass, jint fps) {
 
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_vm = vm;
-    try {
-        std::thread(initThread).detach();
-    } catch (...) {
-    }
+    // No background init thread: it called il2cpp_domain_get_assemblies /
+    // il2cpp_class_from_name off Unity's main thread while il2cpp_init was
+    // still populating the domain, which crashed the game at launch.
+    // Symbols/classes are now resolved lazily from the Java poll (main
+    // thread) via ensureSymbolsLocked()/ensureResolvedLocked().
     return JNI_VERSION_1_6;
 }
