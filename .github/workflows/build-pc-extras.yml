@@ -30,8 +30,9 @@ permissions:
   contents: write
 
 env:
-  RELEASE_TAG: v3.1.3-bobbing-checkbox
-  ASSET_NAME: SBRA-Speedrun-Mod-v3.1.3.zip
+  RELEASE_TAG: v3.2.0-restart-methods-run-recorder
+  ASSET_NAME: SBRA-Speedrun-Mod-v3.2.0.zip
+  FFMPEG_ASSET: SBRA-ffmpeg-win64.zip
   PLUGIN_DLL: SBRA.SpeedrunExtras.dll
 
 jobs:
@@ -70,10 +71,27 @@ jobs:
           for name in BepInPlugin sbra.speedrun.extras SchoolBoyPracticeSpeedrunTools.ModMenu DrawAppearance \
                       GameStateService TryRestart RestartGame LateUpdate headBob BobHeight BobSideMovement \
                       BobSwayAngle needSkipMenu needWakeUp SessionManager SbraExtrasViewBobbing "Disable view bobbing" "Preload level in background" "Restart timing" \
+                      "Restart method" "SbraExtrasRecover" "SbraExtrasWipe" gdigrab libx264 \
                       "BepInEx" "0Harmony" "UnityEngine.CoreModule"; do
             grep -q "$name" /tmp/symbols.txt || { echo "missing marker: $name"; exit 1; }
           done
           echo "plugin verified"
+
+      # The recorder shells out to ffmpeg. It ships as its OWN asset so that updating the
+      # plugin stays a ~20 KB download; the install flow is identical (extract, paste, replace).
+      - name: Fetch ffmpeg for the run recorder
+        continue-on-error: true
+        run: |
+          set -e
+          rm -rf ffmpeg-stage
+          mkdir -p ffmpeg-stage/BepInEx/tools
+          URL=https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/ffmpeg.zip "$URL"
+          unzip -j -o /tmp/ffmpeg.zip '*/bin/ffmpeg.exe' -d ffmpeg-stage/BepInEx/tools
+          ls -l ffmpeg-stage/BepInEx/tools
+          ( cd ffmpeg-stage && zip -X "../$FFMPEG_ASSET" BepInEx/tools/ffmpeg.exe )
+          ls -l "$FFMPEG_ASSET"
+          echo "FFMPEG_READY=yes" >> "$GITHUB_ENV"
 
       - name: Package overlay archive
         run: |
@@ -85,7 +103,11 @@ jobs:
           mkdir -p stage/BepInEx/plugins
           cp "pcmod/dist/$PLUGIN_DLL" stage/BepInEx/plugins/
           cp pcmod/package/README.txt pcmod/package/INSTALL.txt stage/
-          ( cd stage && zip -X -r "../$ASSET_NAME" BepInEx README.txt INSTALL.txt )
+          if [ "${FFMPEG_READY:-no}" != "yes" ]; then
+            printf 'The run recorder needs ffmpeg.exe.\n\nThis build could not bundle it. Download the\nSBRA-ffmpeg-win64.zip asset from the same release and extract it over the game folder,\nor point Recorder/ffmpeg path in BepInEx/config/sbra.speedrun.extras.cfg at an ffmpeg.exe you\nalready have.\n' > stage/BepInEx/tools-missing-ffmpeg.txt
+            mkdir -p stage/BepInEx
+          fi
+          ( cd stage && zip -X -r "../$ASSET_NAME" BepInEx README.txt INSTALL.txt tools-missing-ffmpeg.txt 2>/dev/null ) || ( cd stage && zip -X -r "../$ASSET_NAME" BepInEx README.txt INSTALL.txt )
           ls -la
           unzip -l "$ASSET_NAME"
           echo "ARCHIVE=$ASSET_NAME" >> "$GITHUB_ENV"
@@ -110,16 +132,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          NOTES=releases/PC-v3.1.3-notes.md
+          NOTES=releases/PC-v3.2.0-notes.md
           [ -f "$NOTES" ] || NOTES=pcmod/package/README.txt
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "updating release $TAG"
-            gh release edit "$TAG" --title "SBRA Speedrun Mod v3.1.3 (view-bobbing checkbox, default on)" --notes-file "$NOTES"
+            gh release edit "$TAG" --title "SBRA Speedrun Mod v3.2.0 (selectable restart methods + run recorder)" --notes-file "$NOTES"
             gh release upload "$TAG" "$ARCHIVE" --clobber
+            if [ -f "$FFMPEG_ASSET" ]; then gh release upload "$TAG" "$FFMPEG_ASSET" --clobber; fi
           else
             gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" \
-              --title "SBRA Speedrun Mod v3.1.3 (view-bobbing checkbox, default on)" \
+              --title "SBRA Speedrun Mod v3.2.0 (selectable restart methods + run recorder)" \
               --notes-file "$NOTES"
+            if [ -f "$FFMPEG_ASSET" ]; then gh release upload "$TAG" "$FFMPEG_ASSET"; fi
           fi
           gh release view "$TAG" --json tagName,name,assets,url \
             --jq '{tag:.tagName,title:.name,url:.url,assets:[.assets[]|{name,size}]}'

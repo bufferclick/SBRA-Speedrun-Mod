@@ -4,12 +4,12 @@ Speedrun tooling for **SchoolBoy Runaway** (SBRA) — PC (BepInEx) and Android.
 
 ## PC — Schoolboy Speedrun Tool extras
 
-Latest release: **[v3.1.3 — view-bobbing checkbox, on by default](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.1.3-bobbing-checkbox)**
-([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.1.3-bobbing-checkbox/SBRA-Speedrun-Mod-v3.1.3.zip))
+Latest release: **[v3.2.0 — selectable restart methods, run recorder, config wipe](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/v3.2.0-restart-methods-run-recorder)**
+([direct download](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/download/v3.2.0-restart-methods-run-recorder/SBRA-Speedrun-Mod-v3.2.0.zip))
 
 ### Install
 
-1. Download `SBRA-Speedrun-Mod-v3.1.3.zip` from the release.
+1. Download `SBRA-Speedrun-Mod-v3.2.0.zip` from the release.
 2. Extract it anywhere.
 3. Copy **all** contents of the extracted folder.
 4. Paste them into your `SchoolBoy Runaway` folder (the one with `SchoolBoy Runaway.exe`), choose **replace**.
@@ -21,7 +21,12 @@ your configs, presets and records are untouched.
 
 ### What it does
 
-* **Disable view bobbing checkbox** in the mod menu: **Settings** tab → **Camera** card. Off by default = vanilla camera.
+* **Disable view bobbing checkbox** in the mod menu: **Settings** tab → **Camera** card, drawn right
+  under the tool's Controls card. Off by default = vanilla camera.
+* **Restart methods** (`Restart` card): `auto`, `preload`, `async`, `sync`, `game`, `soft` — so the
+  fastest one for a given machine can be found by testing, each one logging its measured time.
+* **Run recorder** (`Runs / recover` card): ffmpeg window capture at 60 fps started on run begin and
+  closed on restart/leave/quit, 3 newest clips kept in `BepInEx/SBRA/Runs/`, `keep` to protect one.
   It zeroes `HeadBob.BobHeight` / `BobSideMovement` / `BobSwayAngle` before the camera head applies
   them, so the view stops bobbing while walking/running (look controls, jump-land spring and the
   mirror-world camera all still behave normally). Applies instantly, mid-run, and is remembered.

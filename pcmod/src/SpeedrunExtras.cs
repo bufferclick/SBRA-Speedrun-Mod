@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using BepInEx;
@@ -42,7 +44,7 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.3.0";
+        public const string PluginVersion = "1.4.0";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -68,6 +70,16 @@ namespace SbraSpeedrunExtras
         public ConfigEntry<bool> InstantRestart;
         public ConfigEntry<string> RestartScene;
         public ConfigEntry<bool> PreloadLevel;
+        public ConfigEntry<string> RestartMethod;
+
+        public ConfigEntry<bool> RecorderEnabled;
+        public ConfigEntry<string> RecorderFfmpeg;
+        public ConfigEntry<string> RecorderWindow;
+        public ConfigEntry<string> RecorderAudio;
+        public ConfigEntry<int> RecorderFps;
+        public ConfigEntry<int> RecorderCrf;
+        public ConfigEntry<int> RecorderKeep;
+        public ConfigEntry<int> RecorderMaxMinutes;
 
         // ---------------------------------------------------------------- state
 
@@ -104,6 +116,23 @@ namespace SbraSpeedrunExtras
         private string _preloadReason;
         private bool _preloadReadyLogged;
         private float _preloadStagedAt;
+
+        private RunRecorder _recorder;
+        private Vector3 _runStartPosition;
+        private Quaternion _runStartRotation;
+        private bool _haveRunStartPosition;
+        private bool _recorderCheckedOnce;
+
+        // where in the settings tab the extra cards get drawn
+        private bool _cardHooks;
+        private bool _inSettings;
+        private bool _keyRowCard;
+        private bool _drewThisPass;
+
+        // wipe confirmation
+        private int _wipeArmed;
+        private float _wipeArmUntil;
+        private string _wipeStatus;
 
         // mod-menu widgets, resolved by reflection
         private MethodInfo _beginCard;
@@ -147,8 +176,41 @@ namespace SbraSpeedrunExtras
                 "play, so restarting only has to switch to it instead of loading the house from " +
                 "scratch - that is what removes the multi-second pause on the restart key. " +
                 "Costs some extra memory. Set to false if restarts ever behave oddly.");
+            RestartMethod = Config.Bind("Restart", "Restart method", "auto",
+                "Which way of restarting the key uses, so the fastest one for this machine can be " +
+                "picked by testing them all. auto = the staged copy if one is ready, otherwise a " +
+                "plain load; preload = only the staged copy; async = LoadSceneAsync; sync = " +
+                "SceneManager.LoadScene; game = the game's own restart with its loading bar, for " +
+                "comparison; soft = no level load at all (player back to the start of the run, " +
+                "timer reset) which is instant but does NOT respawn items, doors or evidence.");
+
+            RecorderEnabled = Config.Bind("Recorder", "Enabled", false,
+                "Records every run with an external ffmpeg capture and keeps the newest clips in " +
+                "BepInEx/SBRA/Runs. It starts when a run starts and closes when you restart, leave " +
+                "the level or quit the game.");
+            RecorderFfmpeg = Config.Bind("Recorder", "ffmpeg path", "BepInEx/tools/ffmpeg.exe",
+                "Path to ffmpeg.exe, relative to the game folder or absolute. The release archive " +
+                "bundles it there; point this at your own copy to save the disk space.");
+            RecorderWindow = Config.Bind("Recorder", "window title", "SchoolBoy Runaway",
+                "gdigrab grabs the window with this title. A wrong title silently produces an empty " +
+                "file, so the Recover card prints the window titles the plugin can see.");
+            RecorderAudio = Config.Bind("Recorder", "audio device", "",
+                "Optional dshow audio device name. Left empty the recording is silent, which uses " +
+                "less CPU, less memory and one less thing that can fail.");
+            RecorderFps = Config.Bind("Recorder", "fps", 60,
+                "Frame rate written into the file.");
+            RecorderCrf = Config.Bind("Recorder", "quality crf", 19,
+                "x264 constant rate factor: lower is better and bigger. 17-19 is visually lossless " +
+                "for game footage; 23 is the ffmpeg default.");
+            RecorderKeep = Config.Bind("Recorder", "keep runs", 3,
+                "How many recordings to keep. Clips marked keep in the Recover card survive it.");
+            RecorderMaxMinutes = Config.Bind("Recorder", "max minutes per run", 25,
+                "Hard cap, so a forgotten recording cannot fill the disk.");
+
+            _recorder = new RunRecorder(Path.Combine(Paths.BepInExRootPath, "SBRA", "Runs"));
 
             try { SceneManager.activeSceneChanged += OnActiveSceneChanged; } catch { }
+            try { Application.quitting += OnGameQuitting; } catch { }
 
             _harmony = new Harmony(PluginGuid);
 
@@ -220,6 +282,14 @@ namespace SbraSpeedrunExtras
         {
             _levelEnteredAt = Time.realtimeSinceStartup;
 
+            if (_recorder != null && _recorder.IsRecording &&
+                !string.Equals(to.name, ResolveRestartScene(), StringComparison.OrdinalIgnoreCase))
+            {
+                string file = _recorder.StopCurrent();
+                if (!string.IsNullOrEmpty(file)) Logger.LogInfo("Run recorder: saved " + file);
+                _recorder.Rotate(RecorderKeep.Value);
+            }
+
             if (_restartIssuedAt > 0f && _phaseActivated < 0f &&
                 (string.IsNullOrEmpty(_restartTargetScene) ||
                  string.Equals(to.name, _restartTargetScene, StringComparison.OrdinalIgnoreCase)))
@@ -239,6 +309,49 @@ namespace SbraSpeedrunExtras
         {
             float t = SinceIssue();
             if (t >= 0f && _phaseStart < 0f) _phaseStart = t;
+        }
+
+        internal void OnRunStarted()
+        {
+            object manager = FindGameManager();
+            if (manager == null) return;
+
+            Transform player;
+            if (TryGetPlayerTransform(manager, out player) && player != null)
+            {
+                _runStartPosition = player.position;
+                _runStartRotation = player.rotation;
+                _haveRunStartPosition = true;
+            }
+
+            if (!RecorderEnabled.Value) return;
+
+            string ffmpeg = ResolveFfmpegPath();
+            if (ffmpeg == null)
+            {
+                if (!_recorderCheckedOnce)
+                {
+                    _recorderCheckedOnce = true;
+                    Logger.LogWarning("Run recorder is on but ffmpeg was not found at '" +
+                                      RecorderFfmpeg.Value + "'. Put ffmpeg.exe in BepInEx/tools/ " +
+                                      "or point the Recorder/ffmpeg path setting at your own copy.");
+                }
+                return;
+            }
+
+            int seconds = RecorderMaxMinutes.Value > 0 ? RecorderMaxMinutes.Value * 60 : 0;
+            _recorder.StartNewRun(ffmpeg, RecorderWindow.Value, (RecorderAudio.Value ?? "").Trim(),
+                                  RecorderFps.Value, RecorderCrf.Value, seconds, "run");
+            if (!string.IsNullOrEmpty(_recorder.LastError))
+                Logger.LogWarning("Run recorder: " + _recorder.LastError);
+            else
+            {
+                Logger.LogInfo("Run recorder: capturing the game window at " + RecorderFps.Value +
+                               " fps (crf " + RecorderCrf.Value + ", audio " +
+                               (string.IsNullOrEmpty(RecorderAudio.Value) ? "off" : "on") + ").");
+                int removed = _recorder.Rotate(RecorderKeep.Value);
+                if (removed > 0) Logger.LogInfo("Run recorder: removed " + removed + " older clip(s).");
+            }
         }
 
         internal void NoteStartGamePhase()
@@ -373,6 +486,8 @@ namespace SbraSpeedrunExtras
             try
             {
                 AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
+                try { Application.quitting -= OnGameQuitting; } catch { }
+                try { if (_recorder != null) _recorder.Shutdown(); } catch { }
                 // UnpatchSelf() - UnpatchAll(string) is obsolete-as-error in Harmony 2.x.
                 if (_harmony != null) _harmony.UnpatchSelf();
             }
@@ -386,7 +501,21 @@ namespace SbraSpeedrunExtras
 
         private void TryHookEverything()
         {
-            if (!_menuHooked) _menuHooked = AddPrefix(MenuTypeName, "DrawAppearance", "DrawSettingsCardPrefix");
+            if (!_menuHooked) _menuHooked = AddPrefix(MenuTypeName, "DrawAppearance", "SettingsPassFallback");
+            if (!_cardHooks)
+            {
+                // The cards belong directly under the tool's own "Controls" card. Rather than
+                // assuming a card order, the Controls card is recognised by what is inside it:
+                // it is the card in the settings pass that draws key rows. BeginCard clears the
+                // flag, DrawKeyRow sets it, and the EndCard postfix is exactly the point where
+                // that card has been closed but the next one has not been opened yet.
+                bool a = AddPrefix(MenuTypeName, "DrawSettings", "SettingsPassPrefix");
+                bool b = AddPostfix(MenuTypeName, "DrawSettings", "SettingsPassPostfix");
+                bool c = AddPrefix(MenuTypeName, "BeginCard", "BeginCardPrefix");
+                bool d = AddPostfix(MenuTypeName, "EndCard", "EndCardPostfix");
+                bool e = AddPrefix(MenuTypeName, "DrawKeyRow", "DrawKeyRowPrefix");
+                _cardHooks = a && b && c && d && e;
+            }
             if (!_restartHooked)
             {
                 // Both entry points are hooked so that it works whichever version of the
@@ -464,11 +593,12 @@ namespace SbraSpeedrunExtras
         // ---------------------------------------------------------- settings row
 
         /// <summary>
-        /// Called from a prefix on ModMenu.DrawAppearance, which the settings tab invokes
-        /// between the "Interface" card and the "Appearance" card. That is inside the tab's
-        /// vertical layout group, so drawing a card here makes it part of the menu.
+        /// Draws the plugin's cards in the settings tab, immediately after the tool's Controls
+        /// card: Camera, Restart, Recorder/Recover and Mod data. Called from the EndCard postfix
+        /// described in TryHookEverything, so the widgets are laid out inside the tab's own
+        /// vertical group and pick up its theme, scale and language.
         /// </summary>
-        internal void DrawCameraCard(object menu)
+        internal void DrawExtrasCards(object menu)
         {
             if (menu == null) return;
             try
@@ -482,51 +612,314 @@ namespace SbraSpeedrunExtras
                 return;
             }
 
-            bool began = false;
+            try { DrawCameraCardBlock(menu); }
+            catch (Exception e) { LogProblem("camera card", e); }
+
+            try { DrawRestartCardBlock(menu); }
+            catch (Exception e) { LogProblem("restart card", e); }
+
+            try { DrawRecorderCardBlock(menu); }
+            catch (Exception e) { LogProblem("recorder card", e); }
+
+            try { DrawDataCardBlock(menu); }
+            catch (Exception e) { LogProblem("data card", e); }
+        }
+
+        private void BeginBlock(object menu, string titleKey)
+        {
+            if (_beginCard != null) _beginCard.Invoke(menu, new object[] { titleKey });
+            else
+            {
+                GUILayout.BeginVertical();
+                GUILayout.Label(Text(titleKey));
+                GUILayout.Space(8f);
+            }
+        }
+
+        private void EndBlock()
+        {
+            if (_endCard != null) _endCard.Invoke(null, null);
+            else GUILayout.EndVertical();
+            GUILayout.Space(10f);
+        }
+
+        // ---------------------------------------------------------- camera card
+
+        private void DrawCameraCardBlock(object menu)
+        {
+            BeginBlock(menu, CardKey);
+            bool current = DisableViewBobbing.Value;
+            bool next = DrawBigCheckboxRow(Text(ToggleKey), current);
+            if (next != current)
+            {
+                DisableViewBobbing.Value = next;
+                try { Config.Save(); } catch { }
+                Logger.LogInfo("View bobbing " + (next ? "disabled" : "enabled") + " from the mod menu.");
+                if (!next && _bobSnapshots.Count == 0 && _bobFailures == 0)
+                {
+                    Logger.LogWarning("View bobbing re-enabled. If the camera is still still, press " +
+                                      "the restart key once: an older build may have left the bob " +
+                                      "values at zero for this level instance.");
+                }
+            }
+            EndBlock();
+        }
+
+        /// <summary>
+        /// A 34 px box that is impossible to miss: dark fill, bright border, and a solid accent
+        /// square inside when ticked. Clicking the text or the box toggles it.
+        /// </summary>
+        private bool DrawBigCheckboxRow(string label, bool value)
+        {
+            const float box = 34f;
+            bool result = value;
+
+            GUILayout.BeginHorizontal();
+
+            GUILayout.Label(label, GUILayout.ExpandWidth(true), GUILayout.Height(box));
+            Rect labelRect = GUILayoutUtility.GetLastRect();
+
+            GUILayout.FlexibleSpace();
+            GUILayout.Box(GUIContent.none, GUILayout.Width(box), GUILayout.Height(box));
+            Rect rect = GUILayoutUtility.GetLastRect();
+
+            Color fill = value ? new Color(0.16f, 0.62f, 0.36f, 1f) : new Color(0f, 0f, 0f, 0.35f);
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            Color remembered = GUI.color;
+            GUI.color = fill;
+            GUI.DrawTexture(new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f),
+                            Texture2D.whiteTexture);
+            GUI.color = remembered;
+            if (value)
+            {
+                GUI.DrawTexture(new Rect(rect.x + 11f, rect.y + 9f, 4f, 15f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(rect.x + 11f, rect.y + 20f, 14f, 4f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(rect.x + 21f, rect.y + 9f, 4f, 15f), Texture2D.whiteTexture);
+            }
+
+            Event e = Event.current;
+            if (e != null && e.type == EventType.MouseDown && e.button == 0 &&
+                (rect.Contains(e.mousePosition) || labelRect.Contains(e.mousePosition)))
+            {
+                result = !value;
+                e.Use();
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4f);
+            return result;
+        }
+
+        // ---------------------------------------------------------- restart card
+
+        private static readonly string[] RestartMethods =
+        {
+            "auto", "preload", "async", "sync", "game", "soft"
+        };
+
+        private void DrawRestartCardBlock(object menu)
+        {
+            BeginBlock(menu, "SbraExtrasRestart");
+
+            GUILayout.Label(Text("SbraExtrasRestartMethod"));
+            string active = (RestartMethod.Value ?? "auto").Trim().ToLowerInvariant();
+
+            for (int row = 0; row < 2; row++)
+            {
+                GUILayout.BeginHorizontal();
+                for (int i = row * 3; i < row * 3 + 3 && i < RestartMethods.Length; i++)
+                {
+                    string method = RestartMethods[i];
+                    bool isActive = method == active;
+                    Color remembered = GUI.color;
+                    if (isActive) GUI.color = new Color(0.35f, 0.8f, 0.5f, 1f);
+                    if (GUILayout.Button(method.ToUpperInvariant(), GUILayout.Height(32f), GUILayout.ExpandWidth(true)))
+                    {
+                        RestartMethod.Value = method;
+                        try { Config.Save(); } catch { }
+                        Logger.LogInfo("Restart method set to '" + method + "'.");
+                    }
+                    GUI.color = remembered;
+                }
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.Label(Text("SbraExtrasRestartHint"));
+            GUILayout.Label("current: " + (string.IsNullOrEmpty(active) ? "auto" : active));
+            EndBlock();
+        }
+
+        // --------------------------------------------------------- recorder card
+
+        private void DrawRecorderCardBlock(object menu)
+        {
+            BeginBlock(menu, "SbraExtrasRecover");
+
+            Color remembered = GUI.color;
+            if (RecorderEnabled.Value) GUI.color = new Color(0.35f, 0.8f, 0.5f, 1f);
+            string label = (RecorderEnabled.Value ? Text("SbraExtrasOn") : Text("SbraExtrasOff"))
+                           + " - " + Text("SbraExtrasRecordRuns");
+            if (GUILayout.Button(label, GUILayout.Height(32f)))
+            {
+                RecorderEnabled.Value = !RecorderEnabled.Value;
+                try { Config.Save(); } catch { }
+                if (!RecorderEnabled.Value) _recorder.Shutdown();
+                Logger.LogInfo("Run recorder " + (RecorderEnabled.Value ? "enabled." : "disabled."));
+                _recorderCheckedOnce = false;
+            }
+            GUI.color = remembered;
+
+            string ffmpeg = ResolveFfmpegPath();
+            GUILayout.Label("ffmpeg: " + (ffmpeg == null ? "NOT FOUND - " + RecorderFfmpeg.Value : ffmpeg));
+            if (_recorder != null && _recorder.IsRecording) GUILayout.Label(Text("SbraExtrasRecording") + " " + _recorder.LastError);
+            if (!RecorderEnabled.Value) GUILayout.Label(Text("SbraExtrasRecorderHint"));
+
+            List<RunClip> clips = _recorder != null ? _recorder.ListClips() : null;
+            if (clips == null) { EndBlock(); return; }
+
+            if (clips.Count == 0) GUILayout.Label(Text("SbraExtrasNoRuns"));
+            int shown = 0;
+            foreach (RunClip clip in clips)
+            {
+                if (shown++ >= 5) break;
+                GUILayout.BeginHorizontal();
+                string name = clip.Name;
+                if (name.Length > 34) name = name.Substring(0, 33) + "...";
+                GUILayout.Label((clip.Protected ? "* " : "  ") + name + "   " + clip.DateText + "   " + clip.SizeText,
+                                GUILayout.ExpandWidth(true));
+                if (GUILayout.Button(clip.Protected ? Text("SbraExtrasKeepOn") : Text("SbraExtrasKeep"),
+                                     GUILayout.Width(74f), GUILayout.Height(26f)))
+                {
+                    _recorder.SetProtected(clip.Path, !clip.Protected);
+                }
+                if (GUILayout.Button(Text("SbraExtrasDelete"), GUILayout.Width(64f), GUILayout.Height(26f)))
+                {
+                    _recorder.Delete(clip.Path);
+                }
+                GUILayout.EndHorizontal();
+            }
+
+            if (GUILayout.Button(Text("SbraExtrasOpenFolder"), GUILayout.Height(30f))) OpenRunsFolder();
+            if (_recorder != null && !string.IsNullOrEmpty(_recorder.LastError))
+                GUILayout.Label(Text("SbraExtrasNote") + _recorder.LastError);
+            EndBlock();
+        }
+
+        private void OpenRunsFolder()
+        {
             try
             {
-                if (_beginCard != null)
-                {
-                    _beginCard.Invoke(menu, new object[] { CardKey });
-                    began = true;
-                }
-                else
-                {
-                    GUILayout.BeginVertical();
-                    began = true;
-                    GUILayout.Label(Text(CardKey));
-                    GUILayout.Space(8f);
-                }
+                Directory.CreateDirectory(_recorder.Folder);
+                Process.Start("explorer.exe", _recorder.Folder);
+            }
+            catch (Exception e) { LogProblem("open folder", e); }
+        }
 
-                bool current = DisableViewBobbing.Value;
-                bool next = DrawCheckboxRow(current);
+        // ------------------------------------------------------------- data card
 
-                if (next != current)
+        private void DrawDataCardBlock(object menu)
+        {
+            BeginBlock(menu, "SbraExtrasData");
+
+            if (!string.IsNullOrEmpty(_wipeStatus)) GUILayout.Label(_wipeStatus);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(Text("SbraExtrasResetMine"), GUILayout.Height(30f))) ResetMySettings();
+            if (GUILayout.Button(Text("SbraExtrasWipe"), GUILayout.Height(30f)))
+            {
+                _wipeArmed = 1;
+                _wipeArmUntil = Time.realtimeSinceStartup + 12f;
+            }
+            GUILayout.EndHorizontal();
+
+            if (_wipeArmed == 1 && Time.realtimeSinceStartup < _wipeArmUntil)
+            {
+                GUILayout.Label(Text("SbraExtrasWipeAsk"));
+                GUILayout.BeginHorizontal();
+                Color remembered = GUI.color;
+                GUI.color = new Color(0.9f, 0.35f, 0.3f, 1f);
+                if (GUILayout.Button(Text("SbraExtrasWipeYes"), GUILayout.Height(30f)))
                 {
-                    DisableViewBobbing.Value = next;
-                    try { Config.Save(); } catch { }
-                    Logger.LogInfo("View bobbing " + (next ? "disabled" : "enabled") + " from the mod menu.");
+                    _wipeArmed = 2;
+                    WipeAllModData();
+                    _wipeArmed = 0;
                 }
+                GUI.color = remembered;
+                if (GUILayout.Button(Text("SbraExtrasCancel"), GUILayout.Height(30f))) _wipeArmed = 0;
+                GUILayout.EndHorizontal();
+            }
+            else if (_wipeArmed == 1)
+            {
+                _wipeArmed = 0;      // confirmation timed out
+            }
+            EndBlock();
+        }
+
+        private void ResetMySettings()
+        {
+            try
+            {
+                string file = Path.Combine(Paths.ConfigPath, PluginGuid + ".cfg");
+                if (File.Exists(file)) File.Delete(file);
+                DisableViewBobbing.Value = false;
+                InstantRestart.Value = true;
+                RestartScene.Value = "Level_A";
+                PreloadLevel.Value = true;
+                RestartMethod.Value = "auto";
+                _wipeStatus = Text("SbraExtrasWipedMine");
+                Logger.LogInfo("Plugin settings reset to defaults and the config file deleted.");
             }
             catch (Exception e)
             {
-                LogProblem("camera card", e);
+                _wipeStatus = Text("SbraExtrasWipedFailed") + e.Message;
+                LogProblem("reset settings", e);
             }
-            finally
+        }
+
+        /// <summary>
+        /// Backs the speedrun tool's own config up first, then removes it so the next start is a
+        /// clean install. Backed up rather than destroyed, because that file also holds presets
+        /// and personal bests.
+        /// </summary>
+        private void WipeAllModData()
+        {
+            int moved = 0;
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            string backup = Path.Combine(Paths.BepInExRootPath, "SBRA", "config-backup-" + stamp);
+            try
             {
-                if (began)
+                Directory.CreateDirectory(backup);
+                string[] names =
                 {
-                    try
+                    "schoolboy.practice.speedrun.tools.cfg",
+                    PluginGuid + ".cfg",
+                    "sbra.viewbob.cfg",
+                    "SchoolBoyPracticeSpeedrunTools",
+                    "SchoolBoySpeedrunTool"
+                };
+                foreach (string name in names)
+                {
+                    string source = Path.Combine(Paths.ConfigPath, name);
+                    if (Directory.Exists(source))
                     {
-                        if (_endCard != null) _endCard.Invoke(null, null);
-                        else GUILayout.EndVertical();
-                        GUILayout.Space(10f);
+                        Directory.Move(source, Path.Combine(backup, name));
+                        moved++;
                     }
-                    catch (Exception e)
+                    else if (File.Exists(source))
                     {
-                        LogProblem("camera card end", e);
+                        File.Move(source, Path.Combine(backup, name));
+                        moved++;
                     }
                 }
+                ResetMySettings();
+                _wipeStatus = Text("SbraExtrasWipedOk") + " " + moved + " -> " + backup;
+                Logger.LogInfo("Speedrun mod data moved to " + backup + " (" + moved +
+                               " items). Start the game again for a completely fresh install.");
+            }
+            catch (Exception e)
+            {
+                _wipeStatus = Text("SbraExtrasWipedFailed") + e.Message;
+                LogProblem("wipe", e);
             }
         }
 
@@ -547,6 +940,37 @@ namespace SbraSpeedrunExtras
             }
         }
 
+        /// <summary>[english, russian] for every label this plugin draws.</summary>
+        private static readonly string[][] UiText =
+        {
+            new[] { CardKey, "Camera", "Камера" },
+            new[] { ToggleKey, "Disable view bobbing", "Отключить покачивание камеры" },
+            new[] { "SbraExtrasRestart", "Restart", "Рестарт" },
+            new[] { "SbraExtrasRestartMethod", "Restart method (test them, then read the log)", "Способ рестарта (протестируйте и читайте лог)" },
+            new[] { "SbraExtrasRestartHint", "Press the restart key once per method - each one logs its measured time.", "Нажмите клавишу рестарта по разу на каждый способ - в логе будет замеренное время." },
+            new[] { "SbraExtrasRecover", "Runs / recover", "Забеги / восстановление" },
+            new[] { "SbraExtrasData", "Mod data", "Данные мода" },
+            new[] { "SbraExtrasOn", "ON", "ВКЛ" },
+            new[] { "SbraExtrasOff", "OFF", "ВЫКЛ" },
+            new[] { "SbraExtrasRecordRuns", "record every run", "записывать каждый забег" },
+            new[] { "SbraExtrasRecording", "Recording", "Идёт запись" },
+            new[] { "SbraExtrasRecorderHint", "Off: no capture process is started and nothing is written.", "Выключено: запись не запускается." },
+            new[] { "SbraExtrasNoRuns", "No saved runs yet.", "Сохранённых забегов пока нет." },
+            new[] { "SbraExtrasKeep", "keep", "хранить" },
+            new[] { "SbraExtrasKeepOn", "kept", "оставлен" },
+            new[] { "SbraExtrasDelete", "delete", "удалить" },
+            new[] { "SbraExtrasOpenFolder", "Open runs folder", "Открыть папку с записями" },
+            new[] { "SbraExtrasNote", "note: ", "примечание: " },
+            new[] { "SbraExtrasResetMine", "Reset plugin settings", "Сбросить настройки плагина" },
+            new[] { "SbraExtrasWipe", "Wipe all speedrun mod data...", "Стереть все данные мода..." },
+            new[] { "SbraExtrasWipeAsk", "The mod's configs, presets and records are moved to a backup folder first, then rebuilt from scratch. Sure?", "Конфиги, пресеты и рекорды мода сначала попадут в резервную копию, потом всё с нуля. Уверены?" },
+            new[] { "SbraExtrasWipeYes", "YES, wipe it", "ДА, СТЕРЕТЬ" },
+            new[] { "SbraExtrasCancel", "cancel", "отмена" },
+            new[] { "SbraExtrasWipedOk", "Mod data backed up and cleared. Start the game again for a fresh install.", "Данные мода скопированы и удалены. Перезапустите игру для чистой установки." },
+            new[] { "SbraExtrasWipedMine", "Plugin settings reset to defaults.", "Настройки плагина сброшены." },
+            new[] { "SbraExtrasWipedFailed", "Could not do that: ", "Не удалось: " },
+        };
+
         /// <summary>
         /// The menu's widgets take localisation keys, so add ours to the mod's own string
         /// table. Values are [English, Russian], matching the mod's ModLanguage order.
@@ -554,41 +978,25 @@ namespace SbraSpeedrunExtras
         private void RegisterLocalisation()
         {
             if (_locKeysRegistered || _locStrings == null) return;
-            var strings = _locStrings.GetValue(null) as IDictionary<string, string[]>;
+            IDictionary<string, string[]> strings = _locStrings.GetValue(null) as IDictionary<string, string[]>;
             if (strings == null) return;
-            if (!strings.ContainsKey(CardKey))
-                strings[CardKey] = new[] { "Camera", "Камера" };
-            // A checkbox shows its own state, so the label can simply say what ticking does:
-            // ticked = the bobbing is gone, unticked = it is back.
-            if (!strings.ContainsKey(ToggleKey))
-                strings[ToggleKey] = new[] { "Disable view bobbing", "Отключить покачивание камеры" };
+            for (int i = 0; i < UiText.Length; i++)
+            {
+                string key = UiText[i][0];
+                if (!strings.ContainsKey(key)) strings[key] = new[] { UiText[i][1], UiText[i][2] };
+            }
             _locKeysRegistered = true;
         }
 
-        /// <summary>
-        /// "Disable view bobbing" with a checkbox at the end of the row. Ticking it takes the
-        /// bobbing away, unticking gives it back - a box shows its own state, so the row can
-        /// never read as the opposite of what it does the way a text label can.
-        /// </summary>
-        private bool DrawCheckboxRow(bool current)
-        {
-            Color remembered = GUI.color;
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(Text(ToggleKey), GUILayout.ExpandWidth(true));
-            GUI.color = current ? Color.white : new Color(1f, 1f, 1f, 0.65f);
-            bool next = GUILayout.Toggle(current, string.Empty, GUILayout.Width(26f), GUILayout.Height(26f));
-            GUI.color = remembered;
-            GUILayout.EndHorizontal();
-            return next;
-        }
+        private static readonly Dictionary<string, string[]> FallbackText = BuildFallbackText();
 
-        private static readonly Dictionary<string, string[]> FallbackText = new Dictionary<string, string[]>
+        /// <summary>Used when the menu cannot be reached at all, so nothing falls back to "[key]".</summary>
+        private static Dictionary<string, string[]> BuildFallbackText()
         {
-            { CardKey, new[] { "Camera", "Камера" } },
-            { ToggleKey, new[] { "Disable view bobbing", "Отключить покачивание камеры" } },
-            { "Enabled", new[] { "Enabled", "Включено" } },
-            { "Disabled", new[] { "Disabled", "Выключено" } },
-        };
+            Dictionary<string, string[]> table = new Dictionary<string, string[]>();
+            for (int i = 0; i < UiText.Length; i++) table[UiText[i][0]] = new[] { UiText[i][1], UiText[i][2] };
+            return table;
+        }
 
         private string Text(string key)
         {
@@ -801,7 +1209,7 @@ namespace SbraSpeedrunExtras
                 try { Time.timeScale = 1f; } catch { }
 
                 // the rest of the game's own restart bookkeeping, best effort
-                InvokeVoid(gameManager, "CursorController", new object[] { 1 });
+                InvokeVoid(gameManager, "CursorController", new object[] { true });   // it takes a bool
                 SetMixer(gameManager, "Street");
                 SetMixer(gameManager, "UnderWaterOff");
 
@@ -826,9 +1234,37 @@ namespace SbraSpeedrunExtras
                 _phasePlayable = -1f;
                 _nextPlayableCheck = 0f;
 
+                string method = (RestartMethod.Value ?? "auto").Trim().ToLowerInvariant();
+                if (method == "game")
+                {
+                    // the player asked to compare against the stock behaviour
+                    return false;
+                }
+                if (method == "soft")
+                {
+                    if (SoftReset(gameManager)) return true;
+                    Logger.LogWarning("Soft reset is not available yet (the player's start " +
+                                      "position has not been recorded); loading the level instead.");
+                    method = "sync";
+                }
+
                 AsyncOperation staged = _preload;
                 _preload = null;
                 _preloadedScene = null;
+
+                if (method == "async")
+                {
+                    AsyncOperation op = SceneManager.LoadSceneAsync(scene);
+                    if (op != null)
+                    {
+                        _lastRestartAt = Time.unscaledTime;
+                        Logger.LogInfo("Instant restart: async load of '" + scene + "' started.");
+                        return true;
+                    }
+                    method = "sync";
+                }
+
+                if (method == "sync") staged = null;    // deliberately ignore the staged copy
 
                 if (staged != null)
                 {
@@ -863,6 +1299,113 @@ namespace SbraSpeedrunExtras
                 Logger.LogError("Instant restart failed, using the game's own restart instead: " + e.Message);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// The only restart that is truly free: no scene is touched at all. The player is put
+        /// back where the run started, the attempt timer is reset and control is handed back.
+        /// Everything the level already gave away (taken items, opened doors, evidence) stays
+        /// as it is, which is why this is offered as a method to test rather than the default.
+        /// </summary>
+        private bool SoftReset(object gameManager)
+        {
+            if (!TryGetPlayerTransform(gameManager, out Transform player)) return false;
+            if (!_haveRunStartPosition) return false;
+            try
+            {
+                player.position = _runStartPosition;
+                player.rotation = _runStartRotation;
+
+                try { Time.timeScale = 1f; } catch { }
+                try { AudioListener.pause = false; } catch { }
+                InvokeVoid(gameManager, "CursorController", new object[] { true });   // it takes a bool
+
+                InvokeMember(gameManager, "gameTimer", new[] { "ResetTimer", "StartTimer" });
+
+                // the game's own "run is live" tail, minus the 0.5 s delay it normally waits
+                InvokeVoid(gameManager, "CancelInvoke", new object[] { "GameStarted" });
+                InvokeVoid(gameManager, "StartGame", null);
+                if (!InvokeVoid(gameManager, "SetGameStarted", new object[] { true }))
+                {
+                    try { SetField(gameManager, "isGameStarted", true); } catch { }
+                }
+
+                _lastRestartAt = Time.unscaledTime;
+                Logger.LogInfo("Soft reset: player returned to the start of the run and the timer " +
+                               "was reset without loading the level (no items or doors respawned).");
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.LogError("Soft reset failed: " + e.Message);
+                return false;
+            }
+        }
+
+        private bool TryGetPlayerTransform(object gameManager, out Transform player)
+        {
+            player = null;
+            if (gameManager == null) gameManager = FindGameManager();
+            if (gameManager == null) return false;
+            try
+            {
+                FieldInfo field = AccessTools.Field(gameManager.GetType(), "andrew");
+                if (field == null) return false;
+                Component component = field.GetValue(gameManager) as Component;
+                if (component == null) return false;
+                player = component.transform;
+                return player != null;
+            }
+            catch (Exception e)
+            {
+                LogProblem("player transform", e);
+                return false;
+            }
+        }
+
+        private void InvokeMember(object target, string fieldName, string[] methodNames)
+        {
+            if (target == null) return;
+            try
+            {
+                FieldInfo field = AccessTools.Field(target.GetType(), fieldName);
+                if (field == null) return;
+                object value = field.GetValue(target);
+                if (value == null) return;
+                foreach (string name in methodNames) InvokeVoid(value, name, null);
+            }
+            catch (Exception e) { LogProblem(fieldName, e); }
+        }
+
+        private string ResolveFfmpegPath()
+        {
+            string configured = (RecorderFfmpeg.Value ?? "").Trim();
+            if (configured.Length == 0) return null;
+            try
+            {
+                if (Path.IsPathRooted(configured)) return File.Exists(configured) ? configured : null;
+                string root = Paths.BepInExRootPath;
+                string gameRoot = root == null ? null : Path.GetFullPath(Path.Combine(root, ".."));
+                string[] candidates =
+                {
+                    Path.Combine(root ?? "", configured),
+                    Path.Combine(gameRoot ?? "", configured),
+                    Path.Combine(AppContext.BaseDirectory ?? "", configured),
+                    configured
+                };
+                foreach (string candidate in candidates)
+                {
+                    try { if (!string.IsNullOrEmpty(candidate) && File.Exists(candidate)) return candidate; }
+                    catch { }
+                }
+            }
+            catch (Exception e) { LogProblem("ffmpeg path", e); }
+            return null;
+        }
+
+        private void OnGameQuitting()
+        {
+            try { _recorder.Shutdown(); } catch { }
         }
 
         private string ResolveRestartScene()
@@ -964,18 +1507,21 @@ namespace SbraSpeedrunExtras
             }
         }
 
-        private void InvokeVoid(object target, string methodName, object[] args)
+        /// <summary>Calls a method by name, returning false when it is missing or failed.</summary>
+        private bool InvokeVoid(object target, string methodName, object[] args)
         {
-            if (target == null) return;
+            if (target == null) return false;
             try
             {
                 MethodBase method = AccessTools.Method(target.GetType(), methodName);
-                if (method == null) return;
+                if (method == null) return false;
                 method.Invoke(target, args);
+                return true;
             }
             catch (Exception e)
             {
                 LogProblem(methodName, e);
+                return false;
             }
         }
 
@@ -1056,13 +1602,58 @@ namespace SbraSpeedrunExtras
         /// <summary>Harmony prefix methods. All are static and never throw.</summary>
         internal static class Hooks
         {
-            /// <summary>Prefix on ModMenu.DrawAppearance: draw our card before it.</summary>
-            public static void DrawSettingsCardPrefix(object __instance)
+            // ---------- placement of the extra cards ----------
+
+            public static void SettingsPassPrefix()
             {
                 var p = Instance;
                 if (p == null) return;
-                try { p.DrawCameraCard(__instance); }
-                catch { }
+                p._inSettings = true;
+                p._keyRowCard = false;
+                p._drewThisPass = false;
+            }
+
+            public static void SettingsPassPostfix(object __instance)
+            {
+                var p = Instance;
+                if (p == null) return;
+                try { if (!p._drewThisPass) p.DrawExtrasCards(__instance); } catch { }
+                p._inSettings = false;
+                p._keyRowCard = false;
+            }
+
+            public static void BeginCardPrefix()
+            {
+                var p = Instance;
+                if (p != null) p._keyRowCard = false;
+            }
+
+            public static void DrawKeyRowPrefix()
+            {
+                var p = Instance;
+                if (p != null && p._inSettings) p._keyRowCard = true;
+            }
+
+            public static void EndCardPostfix(object __instance)
+            {
+                var p = Instance;
+                if (p == null || !p._inSettings || !p._keyRowCard || p._drewThisPass) return;
+                p._drewThisPass = true;
+                p._keyRowCard = false;
+                try { p.DrawExtrasCards(__instance); } catch { }
+            }
+
+            /// <summary>
+            /// Safety net: if the card above was never recognised (a tool version with a
+            /// different settings layout) the cards are still drawn, where the appearance card
+            /// used to be, so they cannot silently disappear from the menu.
+            /// </summary>
+            public static void SettingsPassFallback(object __instance)
+            {
+                var p = Instance;
+                if (p == null || !p._inSettings || p._drewThisPass) return;
+                p._drewThisPass = true;
+                try { p.DrawExtrasCards(__instance); } catch { }
             }
 
             /// <summary>Prefix on GameStateService.TryRestart - the mod's restart hotkey.</summary>
@@ -1147,6 +1738,7 @@ namespace SbraSpeedrunExtras
                 var p = Instance;
                 if (p == null) return;
                 try { p.NoteStartGamePhase(); } catch { }
+                try { p.OnRunStarted(); } catch { }
             }
 
             /// <summary>Prefix that switches a method off (used for the legacy plugin).</summary>

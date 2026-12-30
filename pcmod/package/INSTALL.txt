@@ -1,7 +1,7 @@
-SBRA SPEEDRUN MOD v3.1.3  -  INSTALL
+SBRA SPEEDRUN MOD v3.2.0  -  INSTALL
 ====================================
 
-1.  Download   SBRA-Speedrun-Mod-v3.1.3.zip
+1.  Download   SBRA-Speedrun-Mod-v3.2.0.zip  (and SBRA-ffmpeg-win64.zip for the run recorder)
 2.  Extract it. You get three things:  BepInEx/  README.txt  INSTALL.txt
 3.  Select ALL of the extracted contents and copy them.
 4.  Paste them into your SchoolBoy Runaway folder - the folder that contains
@@ -31,7 +31,7 @@ the level reloads immediately - no loading bar, no main menu, no intro.
 
 If you want proof, open  BepInEx/LogOutput.log  after starting the game and look for:
 
-    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.3.0 loaded. View bobbing: ... | instant restart: on.
+    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.4.0 loaded. View bobbing: ... | instant restart: on.
     [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.ModMenu.DrawAppearance (...)
     [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.GameStateService.TryRestart (...)
     [Info : SBRA Speedrun Extras] Hooked LinkedSquad.PlayerControls.FP_Head.LateUpdate (...)
