@@ -9,6 +9,7 @@ name: Emulator test SBRA mobile APK
 # translated Unity code may be emulator-only artifacts (see game-log.txt).
 # The emulator is managed manually so boot problems produce diagnostics.
 # Retest after the FindObjectOfType startup-crash fix (grace + sigsetjmp).
+# Also retests the resolve-phase grace/guard fix.
 
 on:
   workflow_dispatch:
