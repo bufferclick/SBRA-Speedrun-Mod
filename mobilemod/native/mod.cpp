@@ -99,6 +99,8 @@ static std::chrono::steady_clock::time_point g_lastResolveAttempt;
 static bool g_lastResolveAttemptSet = false;
 static std::chrono::steady_clock::time_point g_readySince;
 static bool g_readySinceSet = false;
+static std::chrono::steady_clock::time_point g_firstResolveAttempt;
+static bool g_firstResolveAttemptSet = false;
 static void* g_il2cppHandle = nullptr;
 
 // ---- cached game classes / methods / fields ----
@@ -286,21 +288,63 @@ static bool ensureSymbolsLocked() {
     return resolveSymbols(g_il2cppHandle);
 }
 
+// ---- crash guard (used by resolve + cross-thread Unity invokes) ----
+static thread_local sigjmp_buf* g_segvGuard = nullptr;
+static std::atomic<bool> g_segvHandlerInstalled{false};
+
+static void segvGuardHandler(int sig) {
+    if (g_segvGuard) siglongjmp(*g_segvGuard, 1);
+    std::signal(sig, SIG_DFL);
+    std::raise(sig);
+}
+
+static void installSegvGuard() {
+    if (g_segvHandlerInstalled.exchange(true)) return;
+    std::signal(SIGSEGV, segvGuardHandler);
+    std::signal(SIGBUS, segvGuardHandler);
+}
+
+static bool ensureResolvedLockedImpl();
+
 static bool ensureResolvedLocked() {
     if (g_ready) return true;
+    auto now = std::chrono::steady_clock::now();
+    // Startup grace: calling il2cpp APIs (class/method lookups, thread
+    // attach) while il2cpp_init is still running on Unity's main thread can
+    // fault inside libil2cpp. Make no il2cpp calls at all for the first
+    // seconds after the poll thread first asks.
+    if (!g_firstResolveAttemptSet) {
+        g_firstResolveAttempt = now;
+        g_firstResolveAttemptSet = true;
+    }
+    if (now - g_firstResolveAttempt < std::chrono::milliseconds(3000)) return false;
     // Throttle full resolve attempts to ~1.3 Hz max. Before the runtime is
     // up (or while a class is still missing) the poll loop calls this every
     // 200 ms; re-scanning every image that often is wasteful and, from any
     // thread other than Unity's main thread, unsafe during il2cpp_init.
-    {
-        auto now = std::chrono::steady_clock::now();
-        if (g_lastResolveAttemptSet
-                && now - g_lastResolveAttempt < std::chrono::milliseconds(750)) {
-            return false;
-        }
-        g_lastResolveAttempt = now;
-        g_lastResolveAttemptSet = true;
+    if (g_lastResolveAttemptSet
+            && now - g_lastResolveAttempt < std::chrono::milliseconds(750)) {
+        return false;
     }
+    g_lastResolveAttempt = now;
+    g_lastResolveAttemptSet = true;
+    // Guard the whole resolution: if any il2cpp lookup faults (init race),
+    // recover and retry on a later poll instead of crashing the game.
+    installSegvGuard();
+    sigjmp_buf buf;
+    sigjmp_buf* prev = g_segvGuard;
+    if (sigsetjmp(buf, 1) != 0) {
+        g_segvGuard = prev;
+        LOGW("resolve recovered from SEGV (init race?)");
+        return false;
+    }
+    g_segvGuard = &buf;
+    bool ok = ensureResolvedLockedImpl();
+    g_segvGuard = prev;
+    return ok;
+}
+
+static bool ensureResolvedLockedImpl() {
     if (!ensureSymbolsLocked()) return false;
     if (!ensureThreadAttached()) return false;
 
@@ -454,21 +498,6 @@ static bool isAliveUnity(void* obj) {
 // poll cycle instead of a crash. The handler only intercepts on threads
 // that installed a guard (thread_local), so Unity's own threads are
 // unaffected and still crash loudly if they fault unguarded.
-static thread_local sigjmp_buf* g_segvGuard = nullptr;
-static std::atomic<bool> g_segvHandlerInstalled{false};
-
-static void segvGuardHandler(int sig) {
-    if (g_segvGuard) siglongjmp(*g_segvGuard, 1);
-    std::signal(sig, SIG_DFL);
-    std::raise(sig);
-}
-
-static void installSegvGuard() {
-    if (g_segvHandlerInstalled.exchange(true)) return;
-    std::signal(SIGSEGV, segvGuardHandler);
-    std::signal(SIGBUS, segvGuardHandler);
-}
-
 static bool invokeGuarded(const Il2CppMethodInfo* method, void* obj, void** params, Il2CppObject** out) {
     if (!method || !g_invoke) return false;
     installSegvGuard();
@@ -487,7 +516,7 @@ static bool invokeGuarded(const Il2CppMethodInfo* method, void* obj, void** para
 
 static bool startupSettled() {
     if (!g_readySinceSet) return false;
-    return std::chrono::steady_clock::now() - g_readySince >= std::chrono::milliseconds(2500);
+    return std::chrono::steady_clock::now() - g_readySince >= std::chrono::milliseconds(1200);
 }
 
 static void* findUnityObject(Il2CppClass* klass) {
