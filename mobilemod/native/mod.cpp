@@ -948,11 +948,11 @@ static bool setNoBobLocked(bool on) {
 }
 
 static void suppressAdsLocked() {
-    const float HUGE = 1e9f;
+    const float kHugeInterval = 1e9f;
     if (g_fAdsInstance) {
         void* inst = getStaticObjField(g_fAdsInstance);
         if (inst) {
-            setFloatField(inst, g_fAdsInterval, HUGE);
+            setFloatField(inst, g_fAdsInterval, kHugeInterval);
             if (g_mHideBannerAds) invokeMethod(g_mHideBannerAds, inst, nullptr, nullptr);
         }
     }
@@ -965,7 +965,7 @@ static void suppressAdsLocked() {
     }
     if (g_interstitialOldClass && g_fOldInterstitialInterval) {
         for (void* o : findObjectsOfTypeAll(g_interstitialOldClass)) {
-            setFloatField(o, g_fOldInterstitialInterval, HUGE);
+            setFloatField(o, g_fOldInterstitialInterval, kHugeInterval);
         }
     }
     if (g_bannerOldClass && g_mHideBannerOld) {
