@@ -1,8 +1,0 @@
-Starting: Intent { cmp=com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity }
-Status: ok
-LaunchState: COLD
-Activity: com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity
-TotalTime: 4135
-WaitTime: 4143
-Complete
-launch exit=0
