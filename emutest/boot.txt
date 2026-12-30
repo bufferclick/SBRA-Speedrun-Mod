@@ -21,7 +21,7 @@ emulator-5554	device
 
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAPlzFyK3IdGVKDTmNfsbaSoa5Ul56T+TUEilfv+hnQJ1MCWuVOUQEyQR0+wLwas8mCevNYIHqRfPBk4Dvh1/vkxeNnkQc0/twMUN8qdyBPXVuMlN4FOBYkXXuFSrqDhZn88jyxv9l0I5BV5Ns1cY4KBrI3Q3B3ZzMeydzumRbJKtKBkkaVTr68Sw29v6r69W6IZXDfrFQxgbDsO3Reni3EjEW1v3UgG8Ms5asBj4zzo3j9ei3GJYft9hQWxnawJs68wrRjlSr/AK+4moN/WRKORNJB/cmB47Tqe/aKxezfHCtFN+kyYGmLl4FeVdLd8uNyDGhOx16jCbObo7uWg0S7FTy56osiMfaCpvD/fEga0I893Zuuj4s885i6cJAyNdaSbhBl3ojsscz35QdQQmd0PxZr6touNTGKHW/6Aa+CUNECVk9vpGblPYrPFzdlhsZAd6AA+MWqWy2sVmnB33XwWznbIha4ea82pFMiEY6TMETg1QfEt7gAtP5TVCS0ZG8kv0porr3tWzxqlcHMdvV9qAOpLZNEs5O4wd6KvHnULioxiiDXlMTJdIsPnv+ghHeFvNpaULz6TvKMd/fpZQPulrYKy3Q/Ln9JReYI+NMHAbfL5ANeLhpYXn9ASUJiHhqOS+pDB4ercWZWborYj0szjWZVuguJ3JQw1bIkc/sNFD2bE3LwEAAQA= runner@unknown
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAEVgKfVzTXEWcXNHeIDtgevE/rQs79XoW1xKPawKfj/wNpnt9zoQYiFSGUzDMx2lCH1VaJfAcdckcyVJkc3V5Fc0NqDkOwf0TkkbTC7DEVGYTdjXnHM7X3G1SwG90F6R1hBliU44/SxEesjtcZ1Q5InCZt1m9oKA9S5BxkImcy2si74/hGK5BYOb73Jxv9Rmz4tdFgonaW9dQECHwurc3Yl79f3MzXiLmPnvw1G9irvLiqSrfDwubGzjmewmgVGfAfgLr4V+8fCzQxKnEzavFkhCgNuDDA2UPqopfK4LQZQqY+fu+4F47dnRwkZJ4FKu36f+AKStKGETQh2wweDjr84e1Ny6OJIZ/44b0Ed7H40Fy/T2Cdomvzq4GsYpts/XOSAAoCmmgbucOEQH+qpCo0g3ttHRSdM2/9bMwBDQ6jgEfCbq7QvIzGHhUpWFlg6IXshVIlC+K6v+mEyme8QevQSOnK4INIciGmM3i7lmHCCix5BW8sT0ZTx9djH2mgTFRdifPyeZkuH9e1fyCi+C+gb4kNYj3q5uYOX6cI42pnJz484hNX19KP+kIH0Z8SseEverR+SjaHqgZQHDqN9+3BKMmBWT9tZKAHuV9+ry35M/WIdLlk32zi99IGUNXYvscOK0O29zRuA9BKl6dlm357V3Ej8pQUNoMuUZ4fCcC60pwqWSoAEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=test
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -32,7 +32,7 @@ INFO         |   androidboot.qemu.hwcodec.avcdec=2
 INFO         |   androidboot.qemu.hwcodec.hevcdec=2
 INFO         |   androidboot.qemu.hwcodec.vpxdec=2
 INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
-INFO         |   androidboot.qemu.skin=1080x2400
+INFO         |   androidboot.qemu.skin=720x1280
 INFO         |   androidboot.qemu.virtiowifi=1
 INFO         |   androidboot.qemu.vsync=60
 INFO         |   androidboot.serialno=EMULATOR37X3X10X0
@@ -40,24 +40,24 @@ INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e0
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6720
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f6530001000 as it is in the protected range from 0x7f6430000000 to 0x7f6530200000
+WARNING: cannnot unmap ptr 0x7f26f2401000 as it is in the protected range from 0x7f25f2400000 to 0x7f26f2600000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2863/jwks/81da627f-5c87-4ffa-b090-de42aa28c72f/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2863/jwks/81da627f-5c87-4ffa-b090-de42aa28c72f for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2966/jwks/bdef65e7-f9a9-40df-a5e4-3acc2dba5151/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2966/jwks/bdef65e7-f9a9-40df-a5e4-3acc2dba5151 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2863.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2966.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
-INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
-INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | Setting display: 0 configuration to: 720x1280, dpi: 160x160 
+INFO         | setDisplayActiveConfig: id:0, 720x1280
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 25558 ms
+INFO         | Boot completed in 36215 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 OK: killing emulator, bye bye
 OK
