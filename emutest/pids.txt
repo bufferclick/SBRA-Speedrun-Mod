@@ -12,3 +12,10 @@ after90 pid=3653
 after330 pid=3653
 after570 pid=3653
 final pid=3653
+right-after-launch pid=3745
+dismiss tap: 1702 499
+after-dismiss pid=3745
+after180 pid=3745
+after480 pid=3745
+after780 pid=3745
+final pid=3745
