@@ -44,7 +44,13 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.4.0";
+        public const string PluginVersion = "1.5.0";
+
+        /// <summary>
+        /// The mod pack version, shown in the speedrun tool's header in place of its own version
+        /// string so the player can tell at a glance which build is actually loaded.
+        /// </summary>
+        public const string ModPackVersion = "3.2.1";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -85,6 +91,7 @@ namespace SbraSpeedrunExtras
 
         private Harmony _harmony;
         private bool _menuHooked;
+        private bool _versionHooked;
         private bool _restartHooked;
         private bool _bobHooked;
         private bool _legacyHooked;
@@ -126,8 +133,18 @@ namespace SbraSpeedrunExtras
         // where in the settings tab the extra cards get drawn
         private bool _cardHooks;
         private bool _inSettings;
-        private bool _keyRowCard;
+        private bool _keyRowSeen;
         private bool _drewThisPass;
+        private object _menu;
+        private object _drawingMenu;
+        private int _menuDrawnFrame;
+        private int _drawFrame;
+        private int _cardIndex;
+        private int _hookAttempts;
+        private string _hookReport = "not hooked yet";
+        private readonly List<string> _hookResults = new List<string>();
+        private string _cardStatus = "not drawn yet";
+        private bool _cardOpen;
 
         // wipe confirmation
         private int _wipeArmed;
@@ -501,21 +518,29 @@ namespace SbraSpeedrunExtras
 
         private void TryHookEverything()
         {
-            if (!_menuHooked) _menuHooked = AddPrefix(MenuTypeName, "DrawAppearance", "SettingsPassFallback");
-            if (!_cardHooks)
+            if (!_menuHooked && _hookAttempts < 4)
             {
-                // The cards belong directly under the tool's own "Controls" card. Rather than
-                // assuming a card order, the Controls card is recognised by what is inside it:
-                // it is the card in the settings pass that draws key rows. BeginCard clears the
-                // flag, DrawKeyRow sets it, and the EndCard postfix is exactly the point where
-                // that card has been closed but the next one has not been opened yet.
-                bool a = AddPrefix(MenuTypeName, "DrawSettings", "SettingsPassPrefix");
-                bool b = AddPostfix(MenuTypeName, "DrawSettings", "SettingsPassPostfix");
-                bool c = AddPrefix(MenuTypeName, "BeginCard", "BeginCardPrefix");
-                bool d = AddPostfix(MenuTypeName, "EndCard", "EndCardPostfix");
-                bool e = AddPrefix(MenuTypeName, "DrawKeyRow", "DrawKeyRowPrefix");
-                _cardHooks = a && b && c && d && e;
+                _hookAttempts++;
+                _hookResults.Clear();
+                // ModMenu.Draw is the menu's per-frame entry point: it hands over the instance,
+                // shows that the menu is open, and is where the once-per-frame flag is cleared.
+                // DrawAppearance is the position that has worked on every tool version so far.
+                bool draw = AddPrefix(MenuTypeName, "Draw", "MenuDrawPrefix");
+                bool window = AddPrefix(MenuTypeName, "DrawWindow", "MenuWindowPrefix");
+                bool appearance = AddPrefix(MenuTypeName, "DrawAppearance", "SettingsPassFallback");
+                bool settingsPre = AddPrefix(MenuTypeName, "DrawSettings", "SettingsPassPrefix");
+                bool settingsPost = AddPostfix(MenuTypeName, "DrawSettings", "SettingsPassPostfix");
+                bool beginCard = AddPrefix(MenuTypeName, "BeginCard", "BeginCardPrefix");
+                bool keyRow = AddPrefix(MenuTypeName, "DrawKeyRow", "DrawKeyRowPrefix");
+                _menuHooked = draw || window || appearance || settingsPre;
+                _cardHooks = settingsPre && beginCard;
+                _hookReport = _hookResults.Count == 0 ? "nothing attempted" : string.Join(", ", _hookResults.ToArray());
+                Logger.LogInfo("Menu hooks - " + _hookReport);
             }
+            // The header version line is its own hook: if only this one lands, the version in the
+            // title still proves the plugin is loaded and tells which build it is.
+            if (!_versionHooked && _hookAttempts < 4)
+                _versionHooked = AddPrefix(LocTypeName, "F", "MenuVersionPrefix");
             if (!_restartHooked)
             {
                 // Both entry points are hooked so that it works whichever version of the
@@ -567,27 +592,37 @@ namespace SbraSpeedrunExtras
             try
             {
                 Type t = AccessTools.TypeByName(typeName);
-                if (t == null) return false;
+                if (t == null) { NoteHook(methodName, "type missing"); return false; }
                 MethodBase target = AccessTools.DeclaredMethod(t, methodName);
                 if (target == null) target = AccessTools.Method(t, methodName);
                 if (target == null)
                 {
+                    NoteHook(methodName, "missing");
                     LogProblem("method " + typeName + "." + methodName);
                     return false;
                 }
                 MethodInfo patch = AccessTools.DeclaredMethod(typeof(Hooks), patchName);
-                if (patch == null) return false;
+                if (patch == null) { NoteHook(methodName, "patch missing"); return false; }
                 HarmonyMethod handle = new HarmonyMethod(patch);
                 if (asPrefix) _harmony.Patch(target, prefix: handle);
                 else _harmony.Patch(target, postfix: handle);
+                NoteHook(methodName, "ok");
                 Logger.LogInfo("Hooked " + typeName + "." + methodName + " (" + patchName + ").");
                 return true;
             }
             catch (Exception e)
             {
+                // Most often this means the method is too small for Harmony to patch (the tool's
+                // EndCard is 6 bytes). Reported in the menu's status line, never retried.
+                NoteHook(methodName, "refused");
                 LogProblem("hook " + typeName + "." + methodName, e);
                 return true;    // do not keep retrying a method that explodes
             }
+        }
+
+        private void NoteHook(string methodName, string outcome)
+        {
+            if (_hookResults.Count < 24) _hookResults.Add(methodName + ":" + outcome);
         }
 
         // ---------------------------------------------------------- settings row
@@ -600,7 +635,9 @@ namespace SbraSpeedrunExtras
         /// </summary>
         internal void DrawExtrasCards(object menu)
         {
+            if (menu == null) menu = _menu;
             if (menu == null) return;
+            _drawingMenu = menu;
             try
             {
                 ResolveMenuWidgets(menu.GetType());
@@ -612,42 +649,88 @@ namespace SbraSpeedrunExtras
                 return;
             }
 
-            try { DrawCameraCardBlock(menu); }
-            catch (Exception e) { LogProblem("camera card", e); }
-
-            try { DrawRestartCardBlock(menu); }
-            catch (Exception e) { LogProblem("restart card", e); }
-
-            try { DrawRecorderCardBlock(menu); }
-            catch (Exception e) { LogProblem("recorder card", e); }
-
-            try { DrawDataCardBlock(menu); }
-            catch (Exception e) { LogProblem("data card", e); }
+            DrawCard(menu, CardKey, DrawCameraCardBody);
+            DrawCard(menu, "SbraExtrasRestart", DrawRestartCardBody);
+            DrawCard(menu, "SbraExtrasRecover", DrawRecorderCardBody);
+            DrawCard(menu, "SbraExtrasData", DrawDataCardBody);
         }
 
+        /// <summary>
+        /// One card, drawn with its close guaranteed. An unbalanced BeginVertical/EndVertical in
+        /// IMGUI does not just spoil one row, it breaks the whole window for the rest of the
+        /// frame, so the finally block here is the difference between "the settings look odd" and
+        /// "nothing of ours is visible at all".
+        /// </summary>
+        /// <summary>
+        /// Safety net for the case where the tool's drawing methods could not be hooked at all:
+        /// while its menu is open, the same cards are drawn in a panel of our own at the left edge
+        /// of the screen, so the features can never become unreachable because of a layout change.
+        /// </summary>
+        private void OnGUI()
+        {
+            if (_menu == null) return;
+            if (Time.frameCount - _menuDrawnFrame > 2) return;     // the menu is not being drawn
+            if (_drewThisPass && Time.frameCount == _menuDrawnFrame) return;   // the menu has them
+            try
+            {
+                float w = Mathf.Min(500f, Screen.width * 0.34f);
+                float h = Mathf.Min(560f, Screen.height - 40f);
+                GUILayout.BeginArea(new Rect(14f, Mathf.Max(16f, Screen.height - h - 16f), w, h),
+                                    GUIContent.none, "box");
+                GUILayout.Label("SBRA extras v" + ModPackVersion + " - side panel (the menu did not take the cards)");
+                GUILayout.Space(4f);
+                DrawExtrasCards(_menu);
+                GUILayout.EndArea();
+                _cardStatus = "side panel";
+            }
+            catch (Exception e) { LogProblem("panel", e); }
+        }
+
+        private void DrawCard(object menu, string titleKey, Action body)
+        {
+            _cardOpen = false;
+            BeginBlock(menu, titleKey);
+            try { body(); }
+            catch (Exception e) { LogProblem(titleKey + " card", e); GUILayout.Label("(error - see LogOutput.log)"); }
+            finally { EndBlock(); }
+        }
+
+        /// <summary>Opens one card. EndCard is an instance method, so the menu is kept around
+        /// for the matching close - passing null there throws, which is what left a card open on
+        /// every frame in v3.2.0 and made the whole settings tab stop laying out.</summary>
         private void BeginBlock(object menu, string titleKey)
         {
-            if (_beginCard != null) _beginCard.Invoke(menu, new object[] { titleKey });
+            if (_beginCard != null)
+            {
+                _beginCard.Invoke(menu, new object[] { titleKey });
+                _cardOpen = true;
+            }
             else
             {
                 GUILayout.BeginVertical();
                 GUILayout.Label(Text(titleKey));
                 GUILayout.Space(8f);
+                _cardOpen = true;
             }
         }
 
         private void EndBlock()
         {
-            if (_endCard != null) _endCard.Invoke(null, null);
-            else GUILayout.EndVertical();
+            if (!_cardOpen) return;
+            _cardOpen = false;
+            try
+            {
+                if (_endCard != null && _drawingMenu != null) _endCard.Invoke(_drawingMenu, null);
+                else GUILayout.EndVertical();
+            }
+            catch (Exception e) { LogProblem("end card", e); GUILayout.EndVertical(); }
             GUILayout.Space(10f);
         }
 
         // ---------------------------------------------------------- camera card
 
-        private void DrawCameraCardBlock(object menu)
+        private void DrawCameraCardBody()
         {
-            BeginBlock(menu, CardKey);
             bool current = DisableViewBobbing.Value;
             bool next = DrawBigCheckboxRow(Text(ToggleKey), current);
             if (next != current)
@@ -662,7 +745,6 @@ namespace SbraSpeedrunExtras
                                       "values at zero for this level instance.");
                 }
             }
-            EndBlock();
         }
 
         /// <summary>
@@ -717,9 +799,8 @@ namespace SbraSpeedrunExtras
             "auto", "preload", "async", "sync", "game", "soft"
         };
 
-        private void DrawRestartCardBlock(object menu)
+        private void DrawRestartCardBody()
         {
-            BeginBlock(menu, "SbraExtrasRestart");
 
             GUILayout.Label(Text("SbraExtrasRestartMethod"));
             string active = (RestartMethod.Value ?? "auto").Trim().ToLowerInvariant();
@@ -746,14 +827,12 @@ namespace SbraSpeedrunExtras
 
             GUILayout.Label(Text("SbraExtrasRestartHint"));
             GUILayout.Label("current: " + (string.IsNullOrEmpty(active) ? "auto" : active));
-            EndBlock();
         }
 
         // --------------------------------------------------------- recorder card
 
-        private void DrawRecorderCardBlock(object menu)
+        private void DrawRecorderCardBody()
         {
-            BeginBlock(menu, "SbraExtrasRecover");
 
             Color remembered = GUI.color;
             if (RecorderEnabled.Value) GUI.color = new Color(0.35f, 0.8f, 0.5f, 1f);
@@ -775,7 +854,7 @@ namespace SbraSpeedrunExtras
             if (!RecorderEnabled.Value) GUILayout.Label(Text("SbraExtrasRecorderHint"));
 
             List<RunClip> clips = _recorder != null ? _recorder.ListClips() : null;
-            if (clips == null) { EndBlock(); return; }
+            if (clips == null) return;
 
             if (clips.Count == 0) GUILayout.Label(Text("SbraExtrasNoRuns"));
             int shown = 0;
@@ -802,7 +881,6 @@ namespace SbraSpeedrunExtras
             if (GUILayout.Button(Text("SbraExtrasOpenFolder"), GUILayout.Height(30f))) OpenRunsFolder();
             if (_recorder != null && !string.IsNullOrEmpty(_recorder.LastError))
                 GUILayout.Label(Text("SbraExtrasNote") + _recorder.LastError);
-            EndBlock();
         }
 
         private void OpenRunsFolder()
@@ -817,11 +895,14 @@ namespace SbraSpeedrunExtras
 
         // ------------------------------------------------------------- data card
 
-        private void DrawDataCardBlock(object menu)
+        private void DrawDataCardBody()
         {
-            BeginBlock(menu, "SbraExtrasData");
 
             if (!string.IsNullOrEmpty(_wipeStatus)) GUILayout.Label(_wipeStatus);
+
+            GUILayout.Label("status: cards " + _cardStatus + " | controls card " + (_keyRowSeen ? "seen" : "not seen")
+                              + " | menu " + (Time.frameCount - _menuDrawnFrame <= 2 ? "open" : "closed"));
+            GUILayout.Label("hooks: " + _hookReport);
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(Text("SbraExtrasResetMine"), GUILayout.Height(30f))) ResetMySettings();
@@ -852,7 +933,6 @@ namespace SbraSpeedrunExtras
             {
                 _wipeArmed = 0;      // confirmation timed out
             }
-            EndBlock();
         }
 
         private void ResetMySettings()
@@ -1604,56 +1684,133 @@ namespace SbraSpeedrunExtras
         {
             // ---------- placement of the extra cards ----------
 
-            public static void SettingsPassPrefix()
+            /// <summary>
+            /// Prefix on ModMenu.Draw, the method that draws the whole window once per frame while
+            /// the menu is open. It anchors the once-per-frame flag, says that the menu is open, and
+            /// hands over the instance: BeginCard and EndCard are instance methods, and EndCard in
+            /// particular cannot be invoked on a null target.
+            /// </summary>
+            public static void MenuDrawPrefix(object __instance)
             {
                 var p = Instance;
                 if (p == null) return;
-                p._inSettings = true;
-                p._keyRowCard = false;
-                p._drewThisPass = false;
+                if (__instance != null) p._menu = __instance;
+                NewFrame(p);
             }
 
+            /// <summary>
+            /// Prefix on ModMenu.DrawWindow, which only runs while the window is on screen: the
+            /// signal the side-panel fallback uses to know the menu is actually open.
+            /// </summary>
+            public static void MenuWindowPrefix(object __instance)
+            {
+                var p = Instance;
+                if (p == null) return;
+                if (__instance != null) p._menu = __instance;
+                p._menuDrawnFrame = Time.frameCount;
+                NewFrame(p);
+            }
+
+            /// <summary>
+            /// "drawn once already" is a per-frame fact, and tying its reset to one particular
+            /// hook is how v3.2.0 ended up drawing a card once and then never again. This latch
+            /// keys off the frame counter instead, so it works whichever hooks are in place.
+            /// </summary>
+            private static void NewFrame(SpeedrunExtrasPlugin p)
+            {
+                if (p._drawFrame == Time.frameCount) return;
+                p._drawFrame = Time.frameCount;
+                p._drewThisPass = false;
+                p._cardIndex = 0;
+            }
+
+            /// <summary>
+            /// Prefix on Loc.F(key, args). The tool's header is drawn as Loc.F("Version", "3.0.3"),
+            /// so that argument is where our own version can be substituted. Only the "Version" key
+            /// is touched; every other formatted string in the menu passes straight through. This is
+            /// also the visible proof of which build is loaded, which is what v3.2.0 was missing.
+            /// </summary>
+            public static bool MenuVersionPrefix([HarmonyArgument(0)] string key,
+                                                 [HarmonyArgument(1)] object[] args)
+            {
+                var p = Instance;
+                if (p == null) return true;
+                if (key == "Version" && args != null && args.Length > 0 && args[0] is string)
+                {
+                    // Terse: the header is a small grey label. The full explanation is in the
+                    // Mod data card ("status: cards ..." line) and in LogOutput.log.
+                    string where = p._cardStatus.StartsWith("ok") ? "" : " [cards!]";
+                    args[0] = "v" + ModPackVersion + where;
+                }
+                return true;
+            }
+
+            public static void SettingsPassPrefix(object __instance)
+            {
+                var p = Instance;
+                if (p == null) return;
+                if (__instance != null) p._menu = __instance;
+                p._inSettings = true;
+                NewFrame(p);
+            }
+
+            /// <summary>Fallback: bottom of the settings tab, if the Controls card was not found.</summary>
             public static void SettingsPassPostfix(object __instance)
             {
                 var p = Instance;
                 if (p == null) return;
-                try { if (!p._drewThisPass) p.DrawExtrasCards(__instance); } catch { }
                 p._inSettings = false;
-                p._keyRowCard = false;
-            }
-
-            public static void BeginCardPrefix()
-            {
-                var p = Instance;
-                if (p != null) p._keyRowCard = false;
-            }
-
-            public static void DrawKeyRowPrefix()
-            {
-                var p = Instance;
-                if (p != null && p._inSettings) p._keyRowCard = true;
-            }
-
-            public static void EndCardPostfix(object __instance)
-            {
-                var p = Instance;
-                if (p == null || !p._inSettings || !p._keyRowCard || p._drewThisPass) return;
+                NewFrame(p);
+                if (p._drewThisPass) return;
                 p._drewThisPass = true;
-                p._keyRowCard = false;
-                try { p.DrawExtrasCards(__instance); } catch { }
+                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: bottom of tab"; }
+                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
             }
 
             /// <summary>
-            /// Safety net: if the card above was never recognised (a tool version with a
-            /// different settings layout) the cards are still drawn, where the appearance card
-            /// used to be, so they cannot silently disappear from the menu.
+            /// Prefix on BeginCard. The second card of the settings pass opens directly under the
+            /// Controls card, so drawing ours here is the position that was asked for.
+            ///
+            /// EndCard cannot be used for this, which is what made v3.2.0 invisible: its body is
+            /// 6 bytes of IL and Harmony cannot patch a method that small, so the card never
+            /// arrived, and the fallback that should have caught it was gated on a flag that the
+            /// same failed path set.
+            /// </summary>
+            public static void BeginCardPrefix(object __instance)
+            {
+                var p = Instance;
+                if (p == null || !p._inSettings) return;
+                NewFrame(p);
+                p._cardIndex++;
+                if (p._cardIndex != 2 || p._drewThisPass) return;
+                p._drewThisPass = true;
+                if (__instance != null) p._menu = __instance;
+                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: under Controls"; }
+                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
+            }
+
+            /// <summary>Status only: proves the Controls card (the one with the key rows) was seen.</summary>
+            public static void DrawKeyRowPrefix()
+            {
+                var p = Instance;
+                if (p != null && p._inSettings) p._keyRowSeen = true;
+            }
+
+            /// <summary>
+            /// Fallback that has worked on every version of the tool so far: draw just before the
+            /// appearance card. Deliberately NOT gated on the settings pass any more - that gate
+            /// is what turned one broken hook into "nothing is visible anywhere".
             /// </summary>
             public static void SettingsPassFallback(object __instance)
             {
                 var p = Instance;
-                if (p == null || !p._inSettings || p._drewThisPass) return;
+                if (p == null) return;
+                NewFrame(p);
+                if (p._drewThisPass) return;
                 p._drewThisPass = true;
-                try { p.DrawExtrasCards(__instance); } catch { }
+                if (__instance != null) p._menu = __instance;
+                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: before appearance"; }
+                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
             }
 
             /// <summary>Prefix on GameStateService.TryRestart - the mod's restart hotkey.</summary>

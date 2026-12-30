@@ -1,6 +1,6 @@
 # SBRA Speedrun Extras
 
-**Version:** 1.4.0 (mod pack v3.2.0)
+**Version:** 1.5.0 (mod pack v3.2.1)
 **Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
 **Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
 **Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
@@ -9,11 +9,23 @@ Two quality-of-life additions for practice runs. Neither one edits the game and 
 one edits the speedrun tool - both are attached at runtime with Harmony, so you keep the
 original files and can remove this at any time.
 
+## How to tell it is installed
+
+The version line at the top right of the mod menu reads **v3.2.1** instead of the tool's own
+3.0.3. If it still shows 3.0.3, this plugin is not being loaded (check that
+BepInEx/plugins/SBRA.SpeedrunExtras.dll is there and that the game was restarted).
+
 ## What's new
+
+Mod menu -> **Settings** tab, directly under the **Controls** card, there are four cards:
+**Camera** (bobbing), **Restart** (the six restart methods), **Runs / recover** (the recorder
+and the saved clips) and **Mod data** (reset, and a confirmed wipe). The Mod data card ends with
+a `status:` and a `hooks:` line - those two lines say exactly what is and is not attached, and
+are the fastest way to describe a problem.
 
 ### 1. A "disable view bobbing" checkbox in the mod menu
 
-Mod menu -> **Settings** tab -> new **Camera** card:
+Mod menu -> **Settings** tab -> **Camera** card:
 
     Camera
     Disable view bobbing                     [X]     <- a 34 px box

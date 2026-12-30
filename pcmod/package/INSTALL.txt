@@ -1,7 +1,7 @@
-SBRA SPEEDRUN MOD v3.2.0  -  INSTALL
+SBRA SPEEDRUN MOD v3.2.1  -  INSTALL
 ====================================
 
-1.  Download   SBRA-Speedrun-Mod-v3.2.0.zip  (and SBRA-ffmpeg-win64.zip for the run recorder)
+1.  Download   SBRA-Speedrun-Mod-v3.2.1.zip  (and SBRA-ffmpeg-win64.zip for the run recorder)
 2.  Extract it. You get three things:  BepInEx/  README.txt  INSTALL.txt
 3.  Select ALL of the extracted contents and copy them.
 4.  Paste them into your SchoolBoy Runaway folder - the folder that contains
@@ -15,31 +15,30 @@ one plugin file, no game file and no config file is overwritten.
 
 CHECK IT WORKED
 ---------------
-Press your mod-menu key (yours is set to  F2 ; the mod's default is F8) and open the
-Settings  tab.
-Scroll down: between the "Interface" card and the "Appearance" card there is now a
-"Camera" card with one switch:
+Open the mod menu (yours is  F2 ; the mod's default is F8). The version line at the
+top right of the window now reads  v3.2.1  instead of the mod's own  3.0.3 .
+That single line tells you the plugin is installed and which build is running - if it
+still shows the mod's version, this DLL is not being loaded.
 
-    Camera
-    Disable view bobbing                       [ ]
+Then open the  Settings  tab. Directly under the  Controls  card there are four cards:
 
-Tick it and the camera stops bobbing, untick it and the bobbing returns. It ships unticked,
-so the camera behaves like the vanilla game until you ask otherwise.
+    Camera        Disable view bobbing      [X]     (a 34 px box, click the text or the box)
+    Restart       AUTO PRELOAD ASYNC SYNC GAME SOFT
+    Runs/recover  record every run + the saved clips (keep / delete / open folder)
+    Mod data      reset plugin settings, wipe all mod data (asks twice)
 
-Press your restart hotkey (yours is  T ) while in a run:
-the level reloads immediately - no loading bar, no main menu, no intro.
+If the mod menu's drawing cannot be reached, the same cards appear in a panel on the left
+side of the screen while the menu is open, so the settings can never become unreachable.
 
-If you want proof, open  BepInEx/LogOutput.log  after starting the game and look for:
+The  Mod data  card ends with two lines you can read me when something looks wrong:
 
-    [Info : SBRA Speedrun Extras] SBRA Speedrun Extras 1.4.0 loaded. View bobbing: ... | instant restart: on.
-    [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.ModMenu.DrawAppearance (...)
-    [Info : SBRA Speedrun Extras] Hooked SchoolBoyPracticeSpeedrunTools.GameStateService.TryRestart (...)
-    [Info : SBRA Speedrun Extras] Hooked LinkedSquad.PlayerControls.FP_Head.LateUpdate (...)
+    status: cards ok: under Controls | controls card seen | menu open
+    hooks: Draw:ok, DrawWindow:ok, DrawAppearance:ok, F:ok, ...
 
-and, when you restart,
+Press your restart hotkey (  T ) inside a run: the level reloads immediately - no loading
+bar, no main menu, no intro - and  BepInEx/LogOutput.log  gets a measured line:
 
-    [Info : SBRA Speedrun Extras] Instant restart: loaded 'Level_A' directly (no loading screen, no menu, no intro).
-
+    [Info : SBRA Speedrun Extras] Restart timing: scene activated in ... (auto)
 
 REMOVING IT
 -----------
