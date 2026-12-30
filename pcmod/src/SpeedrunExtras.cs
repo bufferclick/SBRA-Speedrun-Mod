@@ -44,13 +44,13 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.6.0";
+        public const string PluginVersion = "1.7.0";
 
         /// <summary>
         /// The mod pack version, shown in the speedrun tool's header in place of its own version
         /// string so the player can tell at a glance which build is actually loaded.
         /// </summary>
-        public const string ModPackVersion = "3.2.2";
+        public const string ModPackVersion = "3.3.0";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -73,6 +73,7 @@ namespace SbraSpeedrunExtras
         // ---------------------------------------------------------------- config
 
         public ConfigEntry<bool> DisableViewBobbing;
+        public ConfigEntry<bool> RestyleMenu;
         public ConfigEntry<bool> InstantRestart;
         public ConfigEntry<string> RestartScene;
         public ConfigEntry<bool> PreloadLevel;
@@ -93,6 +94,7 @@ namespace SbraSpeedrunExtras
         private bool _menuHooked;
         private bool _versionHooked;
         private bool _skinHooks;
+        private bool _tabPostOk;
         private bool _restartHooked;
         private bool _bobHooked;
         private bool _legacyHooked;
@@ -134,17 +136,26 @@ namespace SbraSpeedrunExtras
         // where in the settings tab the extra cards get drawn
         private bool _cardHooks;
         private bool _inSettings;
-        private bool _keyRowSeen;
-        private bool _drewThisPass;
+        private bool _cardsDrawn;
         private object _menu;
         private int _menuDrawnFrame;
-        private int _drawFrame;
-        private int _cardIndex;
         private int _hookAttempts;
         private string _hookReport = "not hooked yet";
         private readonly List<string> _hookResults = new List<string>();
-        private string _cardStatus = "not drawn yet";
+
         private bool _settingsSeen;
+        private bool _recTab;
+        private int _tabSaved;
+        private FieldInfo _tabField;
+        private FieldInfo _tabStyleField;
+        private FieldInfo _tabActiveField;
+        private FieldInfo _textEntryField;
+        private List<RunClip> _clipCache;
+        private string _clipCacheFolder;
+        private float _clipCacheAt;
+        private string _ffmpegPath;
+        private float _ffmpegPathAt;
+        private string _ffmpegPathFor = "";
         private bool _cardOpen;
 
         // wipe confirmation
@@ -212,6 +223,10 @@ namespace SbraSpeedrunExtras
             RecorderAudio = Config.Bind("Recorder", "audio device", "",
                 "Optional dshow audio device name. Left empty the recording is silent, which uses " +
                 "less CPU, less memory and one less thing that can fail.");
+            RestyleMenu = Config.Bind("Menu", "restyle tool theme", true,
+                "Take the speedrun tool's theme to grey scale and square off its corners. Set to " +
+                "false to leave the menu looking exactly as the mod ships it - everything else " +
+                "in this plugin keeps working.");
             RecorderFps = Config.Bind("Recorder", "fps", 60,
                 "Frame rate written into the file.");
             RecorderCrf = Config.Bind("Recorder", "quality crf", 19,
@@ -255,10 +270,6 @@ namespace SbraSpeedrunExtras
         {
             try { MaintainPreload(); } catch (Exception e) { LogProblem("preload", e); }
             try { PollPlayablePhase(); } catch (Exception e) { LogProblem("restart timing", e); }
-
-            // The look of the tool's theme picker, kept up to date even if none of its style
-            // methods happen to run again: the call inside is rate limited to about every 3 s.
-            try { MenuSkin.GreyThemes(Time.frameCount); } catch { }
 
             if (IsComplete) return;
             if (Time.realtimeSinceStartup < _nextAttempt) return;
@@ -531,24 +542,22 @@ namespace SbraSpeedrunExtras
                 bool window = AddPrefix(MenuTypeName, "DrawWindow", "MenuWindowPrefix");
                 bool appearance = AddPrefix(MenuTypeName, "DrawAppearance", "SettingsPassFallback");
                 bool settingsPre = AddPrefix(MenuTypeName, "DrawSettings", "SettingsPassPrefix");
-                bool settingsPost = AddPostfix(MenuTypeName, "DrawSettings", "SettingsPassPostfix");
-                bool beginCard = AddPrefix(MenuTypeName, "BeginCard", "BeginCardPrefix");
-                bool keyRow = AddPrefix(MenuTypeName, "DrawKeyRow", "DrawKeyRowPrefix");
 
-                // The look of the whole menu, taken over through four of the tool's own private
-                // helpers. All of them are big enough to patch, and none of them touches layout.
+                // The look: only the corner radius, plus the recordings tab. Everything else about
+                // the palette is done through the tool's own theme objects, once, instead of being
+                // re-forced every time the tool writes its colours back - see SkinPostfix.
                 bool roundedPre = AddPrefix(MenuTypeName, "Rounded", "RoundedPrefix");
                 bool roundedPost = AddPostfix(MenuTypeName, "Rounded", "RoundedPostfix");
-                bool labelPost = AddPostfix(MenuTypeName, "Label", "LabelPostfix");
-                bool buttonPost = AddPostfix(MenuTypeName, "Button", "ButtonPostfix");
-                bool skinBuild = AddPostfix(MenuTypeName, "EnsureStyles", "SkinPostfix");
-                bool skinTheme = AddPostfix(MenuTypeName, "ApplyTheme", "SkinPostfix");
-                bool skinLoad = AddPostfix(MenuTypeName, "LoadAppearance", "SkinPostfix");
-                _skinHooks = roundedPre && roundedPost && labelPost && buttonPost;
-                _hookResults.Add("skin:" + (roundedPre ? "square" : "round") + (labelPost ? "+grey" : "?")
-                                 + (skinBuild ? "+palette" : "?"));
+                bool theme = AddPrefix(MenuTypeName, "ApplyTheme", "ThemePrefix");
+                bool tabRowPre = AddPrefix(MenuTypeName, "DrawTab", "TabRowPrefix");
+                bool tabRowPost = AddPostfix(MenuTypeName, "DrawTab", "TabRowPostfix");
+                bool settingsBody = AddPrefix(MenuTypeName, "DrawSettings", "RecordingsBodyPrefix");
+                _tabPostOk = tabRowPost;   // the prefix that parks the tab index depends on this one
+                _skinHooks = roundedPre && theme && tabRowPre && tabRowPost;
+                _hookResults.Add("square:" + (roundedPre ? "yes" : "no")
+                                 + " recordings-tab:" + (tabRowPost && settingsBody ? "yes" : "no"));
+
                 _menuHooked = draw || window || appearance || settingsPre;
-                _cardHooks = settingsPre && beginCard;
                 _hookReport = _hookResults.Count == 0 ? "nothing attempted" : string.Join(", ", _hookResults.ToArray());
                 Logger.LogInfo("Menu hooks - " + _hookReport);
             }
@@ -648,7 +657,7 @@ namespace SbraSpeedrunExtras
         /// described in TryHookEverything, so the widgets are laid out inside the tab's own
         /// vertical group and pick up its theme, scale and language.
         /// </summary>
-        internal void DrawExtrasCards(object menu)
+        internal void DrawSettingsCards(object menu)
         {
             if (menu == null) menu = _menu;
             if (menu == null) return;
@@ -674,9 +683,39 @@ namespace SbraSpeedrunExtras
             {
                 DrawCard(menu, CardKey, DrawCameraCardBody);
                 DrawCard(menu, "SbraExtrasRestart", DrawRestartCardBody);
-                DrawCard(menu, "SbraExtrasRecover", DrawRecorderCardBody);
                 DrawCard(menu, "SbraExtrasData", DrawDataCardBody);
             }
+            finally
+            {
+                GUI.color = remembered;
+                GUI.contentColor = rememberedContent;
+            }
+        }
+
+        /// <summary>
+        /// The body of the Recordings tab. Kept separate from the settings cards on purpose: the
+        /// player asked for recordings to live on a tab of its own, not mixed into the settings list.
+        /// </summary>
+        internal void DrawRecordingCard(object menu)
+        {
+            if (menu == null) menu = _menu;
+            if (menu == null) return;
+            try
+            {
+                ResolveMenuWidgets(menu.GetType());
+                RegisterLocalisation();
+            }
+            catch (Exception e)
+            {
+                LogProblem("menu widgets", e);
+                return;
+            }
+
+            Color remembered = GUI.color;
+            Color rememberedContent = GUI.contentColor;
+            GUI.color = Color.white;
+            GUI.contentColor = Color.white;
+            try { DrawCard(menu, "SbraExtrasRecordings", DrawRecorderCardBody); }
             finally
             {
                 GUI.color = remembered;
@@ -690,39 +729,6 @@ namespace SbraSpeedrunExtras
         /// frame, so the finally block here is the difference between "the settings look odd" and
         /// "nothing of ours is visible at all".
         /// </summary>
-        /// <summary>
-        /// Emergency only, and the reason it is so quiet: if the settings tab was opened but none of
-        /// the in menu positions took (a tool version with a different layout), the same cards are
-        /// drawn in a panel of our own so the features cannot become unreachable. It never shows
-        /// while the cards are being placed, never over the other tabs, and never in the tool's
-        /// skin - it is the same flat design as the cards.
-        /// </summary>
-        private void OnGUI()
-        {
-            if (_menu == null || !_settingsSeen) return;
-            if (Time.frameCount - _menuDrawnFrame > 2) return;                 // the menu is closed
-            if (_drewThisPass && Time.frameCount == _menuDrawnFrame) return;   // the menu has them
-            try
-            {
-                float w = Mathf.Min(430f, Screen.width * 0.3f);
-                float h = Mathf.Min(520f, Screen.height - 40f);
-                Color remembered = GUI.color;
-                Color rememberedContent = GUI.contentColor;
-                GUI.color = Color.white;
-                GUI.contentColor = Color.white;
-                GUILayout.BeginArea(new Rect(14f, Mathf.Max(16f, Screen.height - h - 16f), w, h),
-                                    GUIContent.none, MenuSkin.Card());
-                GUILayout.Label("SBRA extras v" + ModPackVersion, MenuSkin.Title());
-                GUILayout.Space(8f);
-                DrawExtrasCards(_menu);
-                GUILayout.EndArea();
-                GUI.color = remembered;
-                GUI.contentColor = rememberedContent;
-                _cardStatus = "side panel";
-            }
-            catch (Exception e) { LogProblem("panel", e); }
-        }
-
         private void DrawCard(object menu, string titleKey, Action body)
         {
             _cardOpen = false;
@@ -867,12 +873,12 @@ namespace SbraSpeedrunExtras
                 _recorderCheckedOnce = false;
             }
 
-            string ffmpeg = ResolveFfmpegPath();
+            string ffmpeg = CachedFfmpeg();
             GUILayout.Label("ffmpeg: " + (ffmpeg == null ? "NOT FOUND - " + RecorderFfmpeg.Value : ffmpeg), MenuSkin.Dim());
             if (_recorder != null && _recorder.IsRecording) GUILayout.Label(Text("SbraExtrasRecording") + " " + _recorder.LastError, MenuSkin.Text());
             if (!RecorderEnabled.Value) GUILayout.Label(Text("SbraExtrasRecorderHint"), MenuSkin.Dim());
 
-            List<RunClip> clips = _recorder != null ? _recorder.ListClips() : null;
+            List<RunClip> clips = CachedClips();
             if (clips == null) return;
 
             if (clips.Count == 0) GUILayout.Label(Text("SbraExtrasNoRuns"), MenuSkin.Dim());
@@ -889,16 +895,19 @@ namespace SbraSpeedrunExtras
                                      MenuSkin.Button(clip.Protected), GUILayout.Width(74f), GUILayout.Height(26f)))
                 {
                     _recorder.SetProtected(clip.Path, !clip.Protected);
+                    _clipCacheAt = 0f;      // ask the disk again next frame
                 }
                 if (GUILayout.Button(Text("SbraExtrasDelete"), MenuSkin.Button(false),
                                      GUILayout.Width(64f), GUILayout.Height(26f)))
                 {
                     _recorder.Delete(clip.Path);
+                    _clipCacheAt = 0f;
                 }
                 GUILayout.EndHorizontal();
             }
 
             if (GUILayout.Button(Text("SbraExtrasOpenFolder"), MenuSkin.Button(false), GUILayout.Height(30f))) OpenRunsFolder();
+            GUILayout.Label(Text("SbraExtrasRecordingsHint"), MenuSkin.Dim());
             if (_recorder != null && !string.IsNullOrEmpty(_recorder.LastError))
                 GUILayout.Label(Text("SbraExtrasNote") + _recorder.LastError, MenuSkin.Dim());
         }
@@ -920,8 +929,8 @@ namespace SbraSpeedrunExtras
 
             if (!string.IsNullOrEmpty(_wipeStatus)) GUILayout.Label(_wipeStatus, MenuSkin.Text());
 
-            GUILayout.Label("status: cards " + _cardStatus + " | controls card " + (_keyRowSeen ? "seen" : "not seen")
-                              + " | menu " + (Time.frameCount - _menuDrawnFrame <= 2 ? "open" : "closed"), MenuSkin.Dim());
+            GUILayout.Label("status: " + (_menu != null ? "menu found" : "no menu")
+                             , MenuSkin.Dim());
             GUILayout.Label("hooks: " + _hookReport, MenuSkin.Dim());
 
             GUILayout.BeginHorizontal();
@@ -1051,6 +1060,8 @@ namespace SbraSpeedrunExtras
             new[] { "SbraExtrasRestartMethod", "Restart method (test them, then read the log)", "Способ рестарта (протестируйте и читайте лог)" },
             new[] { "SbraExtrasRestartHint", "Press the restart key once per method - each one logs its measured time.", "Нажмите клавишу рестарта по разу на каждый способ - в логе будет замеренное время." },
             new[] { "SbraExtrasRecover", "Runs / recover", "Забеги / восстановление" },
+            new[] { "SbraExtrasRecordings", "Recordings", "Записи" },
+            new[] { "SbraExtrasRecordingsHint", "Recordings are made to BepInEx/SBRA/Runs. Mark one keep so the cleanup leaves it alone.", "Записи сохраняются в BepInEx/SBRA/Runs. Отметьте keep, чтобы очистка их не трогала." },
             new[] { "SbraExtrasData", "Mod data", "Данные мода" },
             new[] { "SbraExtrasOn", "ON", "ВКЛ" },
             new[] { "SbraExtrasOff", "OFF", "ВЫКЛ" },
@@ -1479,6 +1490,85 @@ namespace SbraSpeedrunExtras
             catch (Exception e) { LogProblem(fieldName, e); }
         }
 
+        /// <summary>
+        /// The clip list is a directory scan, and this is called from IMGUI - which runs several
+        /// times per frame, for the layout pass and the repaint pass. Scanning the disk on every one
+        /// of those is how the menu stutters, so the result is kept for a second and a half and
+        /// invalidated by the buttons that change it.
+        /// </summary>
+        private List<RunClip> CachedClips()
+        {
+            if (_recorder == null) return null;
+            float now = Time.realtimeSinceStartup;
+            if (_clipCache != null && _clipCacheFolder == _recorder.Folder && now - _clipCacheAt < 1.5f)
+                return _clipCache;
+            _clipCacheFolder = _recorder.Folder;
+            _clipCacheAt = now;
+            _clipCache = _recorder.ListClips();
+            return _clipCache;
+        }
+
+        /// <summary>The same for the ffmpeg lookup: four File.Exists calls are not per-frame work.</summary>
+        private string CachedFfmpeg()
+        {
+            string configured = RecorderFfmpeg.Value ?? "";
+            float now = Time.realtimeSinceStartup;
+            if (configured == _ffmpegPathFor && now - _ffmpegPathAt < 5f) return _ffmpegPath;
+            _ffmpegPathFor = configured;
+            _ffmpegPathAt = now;
+            _ffmpegPath = ResolveFfmpegPath();
+            return _ffmpegPath;
+        }
+
+        // ---------------------------------------------------- the tool's tab index
+
+        /// <summary>
+        /// The recordings tab borrows the settings tab, so the tool's own tab index has to be read
+        /// and written. These are the only places the plugin touches the tool's fields, and they are
+        /// all int/StyleGUI reads with no method calls.
+        /// </summary>
+        private void CacheTabFields(object menu)
+        {
+            if (menu == null) return;
+            Type t = menu.GetType();
+            if (_tabField == null) _tabField = AccessTools.DeclaredField(t, "_tab");
+            if (_tabStyleField == null) _tabStyleField = AccessTools.DeclaredField(t, "_tabStyle");
+            if (_tabActiveField == null) _tabActiveField = AccessTools.DeclaredField(t, "_tabActiveStyle");
+            if (_textEntryField == null) _textEntryField = AccessTools.DeclaredField(t, "_textEntryActive");
+        }
+
+        private int ReadInt(object menu)
+        {
+            try { return _tabField == null ? 4 : Convert.ToInt32(_tabField.GetValue(menu)); }
+            catch { return 4; }
+        }
+
+        private void WriteInt(object menu, int value)
+        {
+            try { if (_tabField != null) _tabField.SetValue(menu, value); } catch { }
+        }
+
+        private GUIStyle TabStyle(object menu, bool active)
+        {
+            if (active)
+            {
+                try
+                {
+                    object s = _tabActiveField != null ? _tabActiveField.GetValue(menu) : null;
+                    if (s is GUIStyle) return (GUIStyle)s;
+                }
+                catch { }
+                return MenuSkin.Button(true);
+            }
+            try
+            {
+                object s = _tabStyleField != null ? _tabStyleField.GetValue(menu) : null;
+                if (s is GUIStyle) return (GUIStyle)s;
+            }
+            catch { }
+            return MenuSkin.Button(false);
+        }
+
         private string ResolveFfmpegPath()
         {
             string configured = (RecorderFfmpeg.Value ?? "").Trim();
@@ -1717,7 +1807,6 @@ namespace SbraSpeedrunExtras
                 var p = Instance;
                 if (p == null) return;
                 if (__instance != null) p._menu = __instance;
-                NewFrame(p);
             }
 
             /// <summary>
@@ -1730,20 +1819,6 @@ namespace SbraSpeedrunExtras
                 if (p == null) return;
                 if (__instance != null) p._menu = __instance;
                 p._menuDrawnFrame = Time.frameCount;
-                NewFrame(p);
-            }
-
-            /// <summary>
-            /// "drawn once already" is a per-frame fact, and tying its reset to one particular
-            /// hook is how v3.2.0 ended up drawing a card once and then never again. This latch
-            /// keys off the frame counter instead, so it works whichever hooks are in place.
-            /// </summary>
-            private static void NewFrame(SpeedrunExtrasPlugin p)
-            {
-                if (p._drawFrame == Time.frameCount) return;
-                p._drawFrame = Time.frameCount;
-                p._drewThisPass = false;
-                p._cardIndex = 0;
             }
 
             /// <summary>
@@ -1766,7 +1841,7 @@ namespace SbraSpeedrunExtras
 
                 // Terse, because the header is a small grey label; the full explanation is in the
                 // Mod data card's "status:" line and in LogOutput.log.
-                args[0] = "v" + ModPackVersion + (p._cardStatus.StartsWith("ok") ? "" : " [cards!]");
+                args[0] = "v" + ModPackVersion;
                 return true;
             }
 
@@ -1784,54 +1859,110 @@ namespace SbraSpeedrunExtras
                 return dots >= 1;
             }
 
-            // ---------- the look of the whole menu ----------
+            // ---------- the look, and the recordings tab ----------
 
             /// <summary>
             /// Prefix on the tool's Rounded(name, color, radius). Every panel, button, row, switch
             /// and thumb in that menu is drawn from a texture this one method generates, so asking
-            /// it for a radius of zero turns the entire interface into rectangles, in one place,
-            /// with the tool's own caching and lifetime rules still in charge.
+            /// it for a radius of zero turns the whole interface into rectangles. It changes nothing
+            /// about layout, and the tool keeps its own texture cache keyed by name, so there is no
+            /// rebuild loop.
             /// </summary>
             public static void RoundedPrefix([HarmonyArgument(2)] ref int radius)
             {
+                var p = Instance;
+                if (p == null || !p.RestyleMenu.Value) return;
                 radius = 0;
             }
 
-            /// <summary>
-            /// Postfix on the same method: the window's drop shadow becomes an empty texture, which
-            /// is the difference between a floating blurred card and a flat panel over the game.
-            /// </summary>
+            /// <summary>The window's blurred drop shadow becomes an empty texture.</summary>
             public static void RoundedPostfix([HarmonyArgument(0)] string name, ref Texture2D __result)
             {
+                var p = Instance;
+                if (p == null || !p.RestyleMenu.Value) return;
                 if (name == null || !name.ToLowerInvariant().Contains("shadow")) return;
                 __result = MenuSkin.Invisible();
             }
 
-            /// <summary>Postfix on the tool's Label factory: same sizes and fonts, grey ink.</summary>
-            public static void LabelPostfix(ref GUIStyle __result, [HarmonyArgument(1)] Color color)
+            /// <summary>
+            /// Prefix on ApplyTheme(theme): the theme's colours are taken to grey scale *before* the
+            /// tool applies them. Greyed once, the theme object then keeps producing the same values,
+            /// so this settles instead of fighting the tool every time it writes its palette back -
+            /// which is what made the interface rebuild its textures and stutter once a second.
+            /// </summary>
+            public static void ThemePrefix(object __0)
             {
-                try { MenuSkin.GreyText(__result, color); } catch { }
-            }
-
-            /// <summary>Postfix on the tool's Button factory: same textures it was given, grey ink.</summary>
-            public static void ButtonPostfix(ref GUIStyle __result, [HarmonyArgument(3)] Color textColor)
-            {
-                try { MenuSkin.GreyText(__result, textColor); } catch { }
+                var p = Instance;
+                if (p == null || !p.RestyleMenu.Value) return;
+                try { MenuSkin.GreyTheme(__0); } catch { }
             }
 
             /// <summary>
-            /// Postfix on everything that (re)builds the tool's look: the first build, a theme
-            /// switch, and loading the saved appearance - each writes the palette fields back. The
-            /// styles themselves are already grey, because the factories above run whenever the tool
-            /// makes one.
+            /// Prefix on DrawTab(index, key). While the last tab button is being drawn the menu's tab
+            /// index is parked out of range on purpose, so no button renders as active; TabRowPostfix
+            /// puts it back before the tool reaches its scroll view, which is indexed by that number.
             /// </summary>
-            public static void SkinPostfix(object __instance)
+            public static void TabRowPrefix(object __instance, int index)
+            {
+                var p = Instance;
+                if (p == null || index != 4 || !p._tabPostOk) return;   // never park without the restore
+                p.CacheTabFields(__instance);
+                p._tabSaved = p.ReadInt(__instance);
+                p.WriteInt(__instance, -1);
+            }
+
+            /// <summary>
+            /// Postfix on DrawTab: after the tool's own five buttons, one more is drawn in the same
+            /// row - Recordings. It is not a real tab index (the tool's scroll positions are stored
+            /// per index, and an unknown one would throw), it is the settings tab with its contents
+            /// swapped by RecordingsBodyPrefix.
+            /// </summary>
+            public static void TabRowPostfix(object __instance, int index)
             {
                 var p = Instance;
                 if (p == null) return;
-                try { MenuSkin.ApplyPalette(__instance, p.Logger); } catch { }
-                try { MenuSkin.GreyThemes(Time.frameCount); } catch { }
+
+                if (index != 4)
+                {
+                    // Any other tab taken: the recordings view is no longer showing.
+                    if (p._recTab && p.ReadInt(__instance) != 4) p._recTab = false;
+                    return;
+                }
+
+                bool mine = p._recTab;
+                bool clicked = false;
+                try
+                {
+                    GUIStyle style = p.TabStyle(__instance, mine);
+                    GUILayout.Space(6f);
+                    clicked = GUILayout.Button(p.Text("SbraExtrasRecordings"), style, GUILayout.Height(42f));
+                    if (clicked) p._recTab = !mine;
+                }
+                catch (Exception e) { p.LogProblem("recordings tab", e); }
+                finally
+                {
+                    // Whatever happened above, the tab index goes back. Leaving it parked would make
+                    // the tool index its per-tab scroll position out of range every frame.
+                    p.WriteInt(__instance, clicked && p._recTab ? 4 : p._tabSaved);
+                }
+
             }
+
+            /// <summary>
+            /// Prefix on DrawSettings: while the Recordings tab is the one the player picked, the
+            /// settings contents are replaced by the recordings list. Their drawing is skipped whole,
+            /// so no card of theirs is left half open.
+            /// </summary>
+            public static bool RecordingsBodyPrefix(object __instance)
+            {
+                var p = Instance;
+                if (p == null || !p._recTab) return true;
+                p._menu = __instance;
+                p.DrawRecordingCard(__instance);
+                return false;
+            }
+
+            // ---------- where the plugin's own cards go ----------
 
             public static void SettingsPassPrefix(object __instance)
             {
@@ -1839,67 +1970,21 @@ namespace SbraSpeedrunExtras
                 if (p == null) return;
                 if (__instance != null) p._menu = __instance;
                 p._inSettings = true;
-                p._settingsSeen = true;
-                NewFrame(p);
-            }
-
-            /// <summary>Fallback: bottom of the settings tab, if the Controls card was not found.</summary>
-            public static void SettingsPassPostfix(object __instance)
-            {
-                var p = Instance;
-                if (p == null) return;
-                p._inSettings = false;
-                NewFrame(p);
-                if (p._drewThisPass) return;
-                p._drewThisPass = true;
-                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: bottom of tab"; }
-                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
             }
 
             /// <summary>
-            /// Prefix on BeginCard. The second card of the settings pass opens directly under the
-            /// Controls card, so drawing ours here is the position that was asked for.
-            ///
-            /// EndCard cannot be used for this, which is what made v3.2.0 invisible: its body is
-            /// 6 bytes of IL and Harmony cannot patch a method that small, so the card never
-            /// arrived, and the fallback that should have caught it was gated on a flag that the
-            /// same failed path set.
-            /// </summary>
-            public static void BeginCardPrefix(object __instance)
-            {
-                var p = Instance;
-                if (p == null || !p._inSettings) return;
-                NewFrame(p);
-                p._cardIndex++;
-                if (p._cardIndex != 2 || p._drewThisPass) return;
-                p._drewThisPass = true;
-                if (__instance != null) p._menu = __instance;
-                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: under Controls"; }
-                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
-            }
-
-            /// <summary>Status only: proves the Controls card (the one with the key rows) was seen.</summary>
-            public static void DrawKeyRowPrefix()
-            {
-                var p = Instance;
-                if (p != null && p._inSettings) p._keyRowSeen = true;
-            }
-
-            /// <summary>
-            /// Fallback that has worked on every version of the tool so far: draw just before the
-            /// appearance card. Deliberately NOT gated on the settings pass any more - that gate
-            /// is what turned one broken hook into "nothing is visible anywhere".
+            /// The plugin's cards go here, just before the appearance card: inside the settings tab's
+            /// own scroll view, which is where v3.1.x drew them and the one position that has worked
+            /// on every version of the tool. One position, drawn on every IMGUI pass, so the layout
+            /// and repaint passes always make the same calls.
             /// </summary>
             public static void SettingsPassFallback(object __instance)
             {
                 var p = Instance;
-                if (p == null) return;
-                NewFrame(p);
-                if (p._drewThisPass) return;
-                p._drewThisPass = true;
+                if (p == null || p._recTab) return;
                 if (__instance != null) p._menu = __instance;
-                try { p.DrawExtrasCards(__instance); p._cardStatus = "ok: before appearance"; }
-                catch (Exception e) { p._cardStatus = "draw failed"; p.LogProblem("cards", e); }
+                try { p.DrawSettingsCards(__instance); p._cardsDrawn = true; }
+                catch (Exception e) { p.LogProblem("cards", e); }
             }
 
             /// <summary>Prefix on GameStateService.TryRestart - the mod's restart hotkey.</summary>

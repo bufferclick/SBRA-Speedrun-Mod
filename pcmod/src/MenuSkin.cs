@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
@@ -44,20 +43,6 @@ namespace SbraSpeedrunExtras
         internal static readonly Color Hairline = new Color(0.235f, 0.235f, 0.235f, 1f);
         internal static readonly Color HairlineStrong = new Color(0.62f, 0.62f, 0.62f, 1f);
         internal static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
-
-        /// <summary>The colour fields the tool reads when it builds its textures and styles.</summary>
-        static readonly string[][] ColorFields =
-        {
-            new[] { "_background", "window" },
-            new[] { "_surface", "card" },
-            new[] { "_elevated", "inset" },
-            new[] { "_elevatedHover", "elevated" },
-            new[] { "_accent", "accent" },
-            new[] { "_accentHover", "accentHover" },
-            new[] { "_primaryText", "ink" },
-            new[] { "_secondaryText", "dim" },
-            new[] { "_muted", "muted" },
-        };
 
         internal static Color Palette(string role)
         {
@@ -315,76 +300,26 @@ namespace SbraSpeedrunExtras
             return _rule;
         }
 
-        // ---------------------------------------------------------------- restyling their menu
+        // ---------------------------------------------------------------- their theme
 
         /// <summary>
-        /// Forces the tool's palette to grey scale. Called after the tool applies a theme or builds
-        /// its styles, since both write these fields back.
+        /// Grey a theme the tool is about to apply, once per theme object. Doing it to the theme
+        /// rather than to the fields the tool writes means the tool converges on the same values
+        /// every time it applies the theme: nothing is left to fight over, and its style rebuild
+        /// stays quiet. That fighting was the once-a-second stutter.
         /// </summary>
-        internal static bool ApplyPalette(object menu, ManualLogSource log)
-        {
-            if (menu == null) return false;
-            Type type = menu.GetType();
-            int changed = 0;
-            for (int i = 0; i < ColorFields.Length; i++)
-            {
-                try
-                {
-                    FieldInfo field = AccessTools.DeclaredField(type, ColorFields[i][0]);
-                    if (field == null || field.FieldType != typeof(Color)) continue;
-                    Color wanted = Palette(ColorFields[i][1]);
-                    if (!Equals(field.GetValue(menu), wanted))
-                    {
-                        field.SetValue(menu, wanted);
-                        changed++;
-                    }
-                }
-                catch { }
-            }
-            if (changed > 0 && log != null)
-                log.LogDebug("Palette forced to grey scale (" + changed + " colour(s)).");
-            return changed > 0;
-        }
+        private static readonly HashSet<object> SeenThemes = new HashSet<object>();
 
-        // The tool's theme picker offers five named themes plus a custom one. Their colours are
-        // what the swatch buttons show, so the definitions themselves are taken to grey scale once,
-        // which keeps the picker working and honest without reintroducing a colour anywhere.
-        static readonly HashSet<object> SeenThemes = new HashSet<object>();
-        static int _nextThemeScan;
-
-        internal static void GreyThemes(int frame)
+        internal static void GreyTheme(object theme)
         {
-            if (frame < _nextThemeScan) return;
-            _nextThemeScan = frame + 180;
-            try
-            {
-                Type catalog = AccessTools.TypeByName("SchoolBoyPracticeSpeedrunTools.AppearanceCatalog");
-                Type definition = AccessTools.TypeByName("SchoolBoyPracticeSpeedrunTools.ThemeDefinition");
-                if (catalog == null || definition == null) return;
-                foreach (FieldInfo field in catalog.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
-                {
-                    object value;
-                    try { value = field.GetValue(null); } catch { continue; }
-                    if (value == null) continue;
-                    foreach (object item in AsItems(value))
-                    {
-                        if (item == null || !definition.IsInstanceOfType(item)) continue;
-                        if (!SeenThemes.Add(item)) continue;
-                        GreyField(item, "<Background>k__BackingField", Window);
-                        GreyField(item, "<Surface>k__BackingField", CardFill);
-                        GreyField(item, "<Accent>k__BackingField", Ink);
-                        GreyField(item, "<Text>k__BackingField", Ink);
-                    }
-                }
-            }
-            catch { }
-        }
-
-        static IEnumerable AsItems(object value)
-        {
-            if (value is string) return new object[0];
-            IEnumerable sequence = value as IEnumerable;
-            return sequence ?? new[] { value };
+            if (theme == null) return;
+            string name = theme.GetType().Name;
+            if (name != "ThemeDefinition") return;
+            if (!SeenThemes.Add(theme)) return;
+            GreyField(theme, "<Background>k__BackingField", Window);
+            GreyField(theme, "<Surface>k__BackingField", CardFill);
+            GreyField(theme, "<Accent>k__BackingField", Ink);
+            GreyField(theme, "<Text>k__BackingField", Ink);
         }
 
         static void GreyField(object target, string fieldName, Color color)
@@ -393,25 +328,6 @@ namespace SbraSpeedrunExtras
             {
                 FieldInfo field = AccessTools.DeclaredField(target.GetType(), fieldName);
                 if (field != null && field.FieldType == typeof(Color)) field.SetValue(target, color);
-            }
-            catch { }
-        }
-
-        /// <summary>
-        /// Text colours the tool asks its Label factory for, taken back to grey. Sizes, fonts and
-        /// anchors are left exactly as the tool chose them.
-        /// </summary>
-        internal static void GreyText(GUIStyle style, Color wanted)
-        {
-            if (style == null) return;
-            Color grey = Grey(wanted);
-            try
-            {
-                if (style.normal != null) style.normal.textColor = grey;
-                if (style.hover != null) style.hover.textColor = grey;
-                if (style.active != null) style.active.textColor = grey;
-                if (style.focused != null) style.focused.textColor = grey;
-                if (style.onNormal != null) style.onNormal.textColor = grey;
             }
             catch { }
         }

@@ -1,6 +1,6 @@
 # SBRA Speedrun Extras
 
-**Version:** 1.6.0 (mod pack v3.2.2)
+**Version:** 1.7.0 (mod pack v3.3.0)
 **Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
 **Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
 **Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
@@ -14,11 +14,15 @@ deleting this one file undoes all of it.
 
 ## How to tell it is installed
 
-The version line at the top right of the mod menu reads **v3.2.2** instead of the tool's own
+The version line at the top right of the mod menu reads **v3.3.0** instead of the tool's own
 3.0.3. If it still shows 3.0.3, this plugin is not being loaded (check that
 BepInEx/plugins/SBRA.SpeedrunExtras.dll is there and that the game was restarted).
 
 ## Design
+
+Turn it all off with `[Menu] restyle tool theme = false` in
+BepInEx/config/sbra.speedrun.extras.cfg and the menu looks exactly as the mod ships it; every
+other feature keeps working.
 
 Flat black and white: one ink colour (white, dimmed to two greys), near black panels, one pixel
 hairlines, square corners everywhere, no gradients and no drop shadow. The plugin does not redraw
@@ -34,11 +38,13 @@ is marked by being the only inverted (bright) button on screen rather than by be
 
 ## What's new
 
-Mod menu -> **Settings** tab, directly under the **Controls** card, there are four cards:
-**Camera** (bobbing), **Restart** (the six restart methods), **Runs / recover** (the recorder
-and the saved clips) and **Mod data** (reset, and a confirmed wipe). The Mod data card ends with
-a `status:` and a `hooks:` line - those two lines say exactly what is and is not attached, and
-are the fastest way to describe a problem.
+Mod menu -> **Settings** tab: **Camera** (bobbing), **Restart** (the six restart methods) and
+**Mod data** (reset, and a confirmed wipe), drawn inside the settings list in the tool's own scroll
+view. The top row has one extra tab, **Recordings**, for the recorder and the saved clips.
+
+Nothing of this plugin is drawn outside those two places - no panel over the game, no label on any
+other tab. The Mod data card carries a `status:` and a `hooks:` line: the fastest way to describe
+a problem is to read those two lines to me.
 
 ### 1. A "disable view bobbing" checkbox in the mod menu
 
