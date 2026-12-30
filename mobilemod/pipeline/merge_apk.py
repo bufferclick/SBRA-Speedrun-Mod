@@ -26,6 +26,8 @@ p.add_argument("--patched-dex-name", required=True)
 p.add_argument("--patched-dex", required=True)
 p.add_argument("--extra-dex", required=True)
 p.add_argument("--native-lib", required=True)
+p.add_argument("--extra-file", action="append", default=[],
+               help="SRC:DST entries to add (e.g. menu icon asset)")
 p.add_argument("--out", required=True)
 args = p.parse_args()
 
@@ -141,6 +143,12 @@ print(f"overlay dex -> {extra_name}")
 
 with open(args.native_lib, "rb") as f:
     entries["lib/arm64-v8a/libsbramod.so"] = (f.read(), zipfile.ZIP_STORED)
+
+for spec in args.extra_file:
+    src, dst = spec.split(":", 1)
+    with open(src, "rb") as f:
+        entries[dst] = (f.read(), zipfile.ZIP_DEFLATED)
+    print(f"extra file {dst} <- {src}")
 
 with zipfile.ZipFile(args.out, "w") as zf:
     for name in sorted(entries):

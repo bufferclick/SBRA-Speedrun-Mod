@@ -93,6 +93,7 @@ jobs:
             --patched-dex work/patched_classes.dex \
             --extra-dex work/classes4.dex \
             --native-lib work/libsbramod.so \
+            --extra-file mobilemod/assets/menu_icon.png:assets/sbramod/menu_icon.png \
             --out work/unsigned.apk 2>&1 | tee -a build.log
 
       - name: Fix manifest (drop Play split requirements)
@@ -105,6 +106,11 @@ jobs:
           set -o pipefail
           python3 mobilemod/pipeline/rename_package.py work/unsigned.apk \
             com.LinkedSquad.SchoolBoyRunaway com.sbramobile.schoolboy.runaway 2>&1 | tee -a build.log
+
+      - name: Rename app label to SBRA
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/rename_app_label.py work/unsigned.apk 2>&1 | tee -a build.log
 
       - name: Zipalign and sign
         run: |
@@ -128,8 +134,8 @@ jobs:
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile-mod-v4
-          name: SBRA Mobile Mod v4
+          tag_name: sbramobile-mod-v5
+          name: SBRA Mobile Mod v5
           body: |
             SchoolBoy Runaway (Android, IL2CPP) with the Schoolboy Speedrun Tool mobile port injected and re-signed.
 
@@ -139,12 +145,14 @@ jobs:
 
             **v4 fix:** v3 crashed instantly on launch. The mod's native bridge started a background thread during `onCreate` that called IL2CPP APIs while Unity was still initializing. v4 removes that thread, loads IL2CPP lazily from the main thread, and delays the overlay by ~1.5s after launch.
 
-            **Install:** download the APK below on your phone and open it (allow installs from browser/files). No need to uninstall the original game.
+            **v5:** app name is now just **SBRA**; the menu button is the PNG icon (draggable, position remembered — same for Restart); the panel now matches PC presets — built-in VarA–VarE / Random, custom JSON editor (same format as PC), capture-layout and per-item position editing; restart is truly instant via the game's own `needSkipMenu` flag (no loading bar, no intro cutscene, no PressToStart crashes); **all ads disabled** (banner, interstitials and the "play our other game" house promo); new **Disable view bobbing** toggle. Panel/presets apply on the next restart/level load.
+
+            **Install:** uninstall the previous mod build first (each CI build has a fresh signing key), then download the APK below and open it (allow installs from browser/files). The original game is a separate app and can stay installed.
 
             **Mod UI:**
             - The **MOD** button only shows in the main menu or pause menu. Tap it for the centered mod panel.
             - While playing, on-screen buttons (timer + Restart) are shown — drag them anywhere, positions are remembered.
-            - Panel: practice mode, timer on/off, in-game buttons on/off, FPS 240 unlock, item preset (stored), Restart now, Close.
+            - Panel: practice mode, timer on/off, in-game buttons on/off, disable view bobbing, FPS 240 unlock, item presets (built-in + custom JSON editor with capture and item-position editing, same format as PC), Restart now, Close.
 
             Built by GitHub Actions: base + splits merged, UnityPlayerActivity patched, overlay dex + native IL2CPP bridge injected, zipaligned and re-signed.
           files: dist/SchoolBoyRunaway-Mobile-Mod.apk

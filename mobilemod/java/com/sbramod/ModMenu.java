@@ -3,7 +3,11 @@ package com.sbramod;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,15 +16,26 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Mobile overlay for the Schoolboy Speedrun Tool (port of the PC mod).
@@ -67,6 +82,10 @@ public class ModMenu {
     private static native boolean nativeRestart();
     private static native boolean nativeCheckMarker();
     private static native boolean nativeSetTargetFps(int fps);
+    private static native String nativeCapturePresetJson();
+    private static native boolean nativeApplyPreset(String selected, String customJson);
+    private static native boolean nativeSetNoBob(boolean on);
+    private static native void nativeSuppressAds();
 
     private static boolean nIsReady() {
         ensureNativeLoaded();
@@ -98,6 +117,31 @@ public class ModMenu {
         try { return nativeSetTargetFps(fps); } catch (Throwable t) { return false; }
     }
 
+    private static String nCapture() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return null;
+        try { return nativeCapturePresetJson(); } catch (Throwable t) { return null; }
+    }
+
+    private static boolean nApplyPreset(String selected, String customJson) {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeApplyPreset(selected, customJson == null ? "" : customJson); }
+        catch (Throwable t) { return false; }
+    }
+
+    private static boolean nNoBob(boolean on) {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeSetNoBob(on); } catch (Throwable t) { return false; }
+    }
+
+    private static void nSuppressAds() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return;
+        try { nativeSuppressAds(); } catch (Throwable ignored) { }
+    }
+
     // ---------- instance ----------
 
     private static ModMenu instance;
@@ -107,11 +151,24 @@ public class ModMenu {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private ViewGroup root;
-    private Button menuButton;
+    private ImageView menuButton;
     private Button restartButton;
     private TextView timerLabel;
     private TextView panelTimerLabel;
     private LinearLayout panel;
+
+    // preset editor widgets
+    private Spinner presetSpinner;
+    private EditText presetNameField;
+    private EditText presetJsonField;
+    private TextView presetStatus;
+    private LinearLayout positionsBox;
+    private boolean positionsOpen = false;
+
+    private boolean lastNoBobSent = false;
+    private long lastBobMs = 0;
+    private long lastAdsMs = 0;
+    private boolean prevInMainMenuState = false;
 
     private boolean panelOpen = false;
     private boolean fpsApplied = false;
@@ -170,6 +227,29 @@ public class ModMenu {
         return v * activity.getResources().getDisplayMetrics().density;
     }
 
+    private Bitmap loadMenuIcon() {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            InputStream is = activity.getAssets().open("sbramod/menu_icon.png");
+            BitmapFactory.decodeStream(is, null, bounds);
+            is.close();
+            int sample = 1;
+            while (bounds.outWidth / (sample * 2) >= 256
+                    && bounds.outHeight / (sample * 2) >= 256) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            is = activity.getAssets().open("sbramod/menu_icon.png");
+            Bitmap bmp = BitmapFactory.decodeStream(is, null, opts);
+            is.close();
+            return bmp;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private void buildAndShow() {
         overlayBuilt = true;
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
@@ -197,13 +277,24 @@ public class ModMenu {
         restartButton.setVisibility(View.GONE);
         attachDraggable(restartButton, "restart_pos", Gravity.BOTTOM | Gravity.END, (int) dp(20), (int) dp(24));
 
-        // --- MOD button: only in main menu / pause (draggable) ---
-        menuButton = new Button(activity);
-        menuButton.setText("MOD");
-        menuButton.setAllCaps(false);
+        // --- menu icon button (PNG): only in main menu / pause; draggable, remembered ---
+        menuButton = new ImageView(activity);
+        Bitmap icon = loadMenuIcon();
+        if (icon != null) menuButton.setImageBitmap(icon);
+        menuButton.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (icon == null) menuButton.setBackground(roundRect(0xF21C2126));
         menuButton.setOnClickListener(v -> setPanelOpen(true));
         menuButton.setVisibility(View.GONE);
+        menuButton.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        menuButton.setClipToOutline(true);
         attachDraggable(menuButton, "menu_pos", Gravity.TOP | Gravity.END, (int) dp(16), (int) dp(16));
+        FrameLayout.LayoutParams mlp = (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+        mlp.width = mlp.height = (int) dp(62);
+        menuButton.setLayoutParams(mlp);
 
         buildPanel();
 
@@ -344,6 +435,7 @@ public class ModMenu {
         addSwitch(content, "Practice mode (auto-restart on catch)", "practice", false, null);
         addSwitch(content, "Show timer", "timer_enabled", true, null);
         addSwitch(content, "Show in-game buttons", "ingame_buttons", true, null);
+        addSwitch(content, "Disable view bobbing", "no_bob", false, checked -> { lastNoBobSent = false; });
         addSwitch(content, "Unlock FPS (240)", "fps240", true, checked -> {
             if (checked) {
                 fpsApplied = false; // poll applies it once the native side is ready
@@ -353,22 +445,102 @@ public class ModMenu {
             }
         });
 
-        TextView presetLabel = sectionLabel(content, "Item preset");
-        Spinner spinner = new Spinner(activity);
-        ArrayAdapter<String> spinAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item,
-                new String[]{"VarA", "VarB", "VarC", "VarD", "VarE"});
-        spinAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(spinAdapter);
-        spinner.setSelection(Math.max(0, spinAdapter.getPosition(prefs.getString("preset", "VarA"))));
-        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+        sectionLabel(content, "Item Presets");
+        presetSpinner = new Spinner(activity);
+        presetSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
-                prefs.edit().putString("preset", String.valueOf(parent.getItemAtPosition(pos))).apply();
+                String sel = String.valueOf(parent.getItemAtPosition(pos));
+                prefs.edit().putString("selected_preset", sel).apply();
+                if (sel.startsWith("custom:") && presetNameField != null && presetJsonField != null) {
+                    String name = sel.substring("custom:".length());
+                    presetNameField.setText(name);
+                    presetJsonField.setText(prefs.getString("custom_preset_" + name, templateJson(name, "VarA")));
+                }
+                setPresetStatus("Selected: " + sel + " (applies on next restart / level load)");
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
-        content.addView(spinner);
-        TextView presetNote = smallNote(content, "Preset applying at run start arrives with the next mobile update.");
+        content.addView(presetSpinner);
+        refreshPresetEntries();
+
+        sectionLabel(content, "Preset Editor");
+        presetNameField = new EditText(activity);
+        presetNameField.setHint("Preset name");
+        presetNameField.setSingleLine(true);
+        presetNameField.setTextColor(Color.WHITE);
+        presetNameField.setHintTextColor(0xFF888888);
+        content.addView(presetNameField);
+
+        presetJsonField = new EditText(activity);
+        presetJsonField.setTextColor(Color.WHITE);
+        presetJsonField.setTextSize(12);
+        presetJsonField.setTypeface(Typeface.MONOSPACE);
+        presetJsonField.setGravity(Gravity.TOP | Gravity.START);
+        presetJsonField.setMinLines(6);
+        String initSel = currentSelectedPreset();
+        if (initSel.startsWith("custom:")) {
+            String nm = initSel.substring("custom:".length());
+            presetNameField.setText(nm);
+            presetJsonField.setText(prefs.getString("custom_preset_" + nm, templateJson(nm, "VarA")));
+        } else {
+            presetNameField.setText("MyPreset");
+            presetJsonField.setText(templateJson("MyPreset", initSel.startsWith("Var") ? initSel : "VarA"));
+        }
+        content.addView(presetJsonField);
+
+        smallNote(content, "Global variation (used when a spawner has no custom entry)");
+        Spinner gvSpinner = new Spinner(activity);
+        ArrayAdapter<String> gvAdapter = new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_item,
+                new String[]{"VarA", "VarB", "VarC", "VarD", "VarE"});
+        gvAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        gvSpinner.setAdapter(gvAdapter);
+        gvSpinner.setSelection(Math.max(0, gvAdapter.getPosition(initSel.startsWith("Var") ? initSel : "VarA")));
+        gvSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                updateJsonGlobalVariation(String.valueOf(parent.getItemAtPosition(pos)));
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        content.addView(gvSpinner);
+
+        LinearLayout presetRow = new LinearLayout(activity);
+        presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button captureBtn = new Button(activity);
+        captureBtn.setText("Capture layout");
+        captureBtn.setAllCaps(false);
+        captureBtn.setOnClickListener(v -> {
+            String json = nCapture();
+            if (json != null && json.length() > 0) {
+                presetJsonField.setText(json);
+                rebuildPositionsEditor();
+                setPresetStatus("Captured current scene layout.");
+            } else {
+                setPresetStatus("Capture failed — pause during a run, then capture.");
+            }
+        });
+        Button saveBtn = new Button(activity);
+        saveBtn.setText("Save JSON preset");
+        saveBtn.setAllCaps(false);
+        saveBtn.setOnClickListener(v -> savePresetFromEditor());
+        LinearLayout.LayoutParams capLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        presetRow.addView(captureBtn, capLp);
+        presetRow.addView(saveBtn, saveLp);
+        content.addView(presetRow);
+
+        Button posToggle = new Button(activity);
+        posToggle.setText("Edit item positions");
+        posToggle.setAllCaps(false);
+        posToggle.setOnClickListener(v -> { positionsOpen = !positionsOpen; rebuildPositionsEditor(); });
+        content.addView(posToggle);
+        positionsBox = new LinearLayout(activity);
+        positionsBox.setOrientation(LinearLayout.VERTICAL);
+        positionsBox.setVisibility(View.GONE);
+        content.addView(positionsBox);
+
+        presetStatus = smallNote(content, "Same JSON format as PC presets.");
+        smallNote(content, "Preset and position changes apply on the next restart / level load. Ads are disabled in this build.");
 
         Button restartNow = new Button(activity);
         restartNow.setText("Restart now");
@@ -416,6 +588,208 @@ public class ModMenu {
         t.setTextSize(12);
         parent.addView(t);
         return t;
+    }
+
+    // ---------- presets (same model/JSON as the PC mod) ----------
+
+    private String currentSelectedPreset() {
+        String sel = prefs.getString("selected_preset", null);
+        if (sel == null) sel = prefs.getString("preset", "VarA"); // migrate v4 key
+        if (sel == null || sel.isEmpty()) sel = "VarA";
+        return sel;
+    }
+
+    private String currentCustomJson() {
+        String sel = currentSelectedPreset();
+        if (sel.startsWith("custom:")) {
+            return prefs.getString("custom_preset_" + sel.substring("custom:".length()), "");
+        }
+        return "";
+    }
+
+    private List<String> buildPresetEntries() {
+        List<String> list = new ArrayList<>();
+        list.add("Random");
+        list.add("VarA"); list.add("VarB"); list.add("VarC"); list.add("VarD"); list.add("VarE");
+        List<String> customs = new ArrayList<>();
+        for (String k : prefs.getAll().keySet()) {
+            if (k.startsWith("custom_preset_")) customs.add(k.substring("custom_preset_".length()));
+        }
+        Collections.sort(customs);
+        for (String c : customs) list.add("custom:" + c);
+        return list;
+    }
+
+    private void refreshPresetEntries() {
+        if (presetSpinner == null) return;
+        List<String> entries = buildPresetEntries();
+        ArrayAdapter<String> ad = new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_item, entries);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        presetSpinner.setAdapter(ad);
+        int pos = entries.indexOf(currentSelectedPreset());
+        presetSpinner.setSelection(Math.max(0, pos));
+    }
+
+    private String templateJson(String name, String globalVar) {
+        return "{\n"
+                + "  \"formatVersion\": 1,\n"
+                + "  \"name\": \"" + name + "\",\n"
+                + "  \"scene\": \"\",\n"
+                + "  \"globalVariation\": \"" + globalVar + "\",\n"
+                + "  \"randomSpawns\": [],\n"
+                + "  \"localSpawns\": []\n"
+                + "}";
+    }
+
+    private void setPresetStatus(String s) {
+        if (presetStatus != null) presetStatus.setText(s);
+    }
+
+    private void updateJsonGlobalVariation(String v) {
+        if (presetJsonField == null) return;
+        try {
+            JSONObject root = new JSONObject(presetJsonField.getText().toString());
+            if (!v.equals(root.optString("globalVariation", ""))) {
+                root.put("globalVariation", v);
+                presetJsonField.setText(root.toString(2));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void savePresetFromEditor() {
+        if (presetJsonField == null) return;
+        String jsonText = presetJsonField.getText().toString().trim();
+        String name = presetNameField != null ? presetNameField.getText().toString().trim() : "";
+        try {
+            JSONObject root = new JSONObject(jsonText);
+            if (name.isEmpty()) name = root.optString("name", "");
+            if (name.isEmpty()) {
+                setPresetStatus("Enter a preset name.");
+                return;
+            }
+            root.put("name", name);
+            if (!root.has("formatVersion")) root.put("formatVersion", 1);
+            if (!root.has("scene")) root.put("scene", "");
+            if (!root.has("globalVariation")) root.put("globalVariation", "VarA");
+            if (!root.has("randomSpawns")) root.put("randomSpawns", new JSONArray());
+            if (!root.has("localSpawns")) root.put("localSpawns", new JSONArray());
+            String clean = root.toString(2);
+            prefs.edit()
+                    .putString("custom_preset_" + name, clean)
+                    .putString("selected_preset", "custom:" + name)
+                    .apply();
+            presetJsonField.setText(clean);
+            refreshPresetEntries();
+            rebuildPositionsEditor();
+            setPresetStatus("Saved preset '" + name + "'. Applies on next restart.");
+        } catch (Exception e) {
+            setPresetStatus("Invalid JSON: " + e.getMessage());
+        }
+    }
+
+    private void writeJsonBack(JSONObject root) {
+        try {
+            if (presetJsonField != null) presetJsonField.setText(root.toString(2));
+        } catch (Exception ignored) { }
+    }
+
+    private Button smallStepButton(String text) {
+        Button b = new Button(activity);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(13);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding((int) dp(8), 0, (int) dp(8), 0);
+        return b;
+    }
+
+    private void addPositionRows(JSONObject root, String arrKey, String label) {
+        JSONArray arr = root.optJSONArray(arrKey);
+        if (arr == null) return;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject entry = arr.optJSONObject(i);
+            if (entry == null) continue;
+            final JSONObject entryF = entry;
+            String key = entry.optString("key", "");
+            int idx = entry.optInt("index", 0);
+
+            String shortKey = key;
+            int hash = shortKey.indexOf('#');
+            if (hash >= 0) shortKey = shortKey.substring(0, hash);
+            int slash = shortKey.lastIndexOf('/');
+            if (slash >= 0) shortKey = shortKey.substring(slash + 1);
+
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView nameTv = new TextView(activity);
+            nameTv.setText(label + " " + shortKey + "  ");
+            nameTv.setTextColor(Color.WHITE);
+            nameTv.setTextSize(12);
+
+            final TextView idxTv = new TextView(activity);
+            idxTv.setText(String.valueOf(idx));
+            idxTv.setTextColor(0xFF9FD0FF);
+            idxTv.setTextSize(15);
+            idxTv.setPadding((int) dp(8), 0, (int) dp(8), 0);
+            idxTv.setMinWidth((int) dp(36));
+            idxTv.setGravity(Gravity.CENTER);
+
+            Button minus = smallStepButton("−");
+            Button plus = smallStepButton("+");
+            minus.setOnClickListener(v -> {
+                int cur = parseIdx(idxTv);
+                int ni = Math.max(0, cur - 1);
+                try { entryF.put("index", ni); } catch (Exception ignored) { }
+                idxTv.setText(String.valueOf(ni));
+                writeJsonBack(root);
+            });
+            plus.setOnClickListener(v -> {
+                int cur = parseIdx(idxTv);
+                int ni = cur + 1;
+                try { entryF.put("index", ni); } catch (Exception ignored) { }
+                idxTv.setText(String.valueOf(ni));
+                writeJsonBack(root);
+            });
+
+            row.addView(nameTv);
+            row.addView(idxTv);
+            row.addView(minus);
+            row.addView(plus);
+            positionsBox.addView(row);
+        }
+    }
+
+    private int parseIdx(TextView tv) {
+        try { return Integer.parseInt(tv.getText().toString().trim()); }
+        catch (Exception e) { return 0; }
+    }
+
+    private void rebuildPositionsEditor() {
+        if (positionsBox == null || presetJsonField == null) return;
+        positionsBox.removeAllViews();
+        if (!positionsOpen) {
+            positionsBox.setVisibility(View.GONE);
+            return;
+        }
+        positionsBox.setVisibility(View.VISIBLE);
+        try {
+            JSONObject root = new JSONObject(presetJsonField.getText().toString());
+            addPositionRows(root, "randomSpawns", "RND");
+            addPositionRows(root, "localSpawns", "LOC");
+            if (positionsBox.getChildCount() == 0) {
+                TextView t = new TextView(activity);
+                t.setText("No spawn entries — tap Capture layout first.");
+                t.setTextColor(0xFFAAAAAA);
+                t.setTextSize(12);
+                positionsBox.addView(t);
+            }
+        } catch (Exception e) {
+            setPresetStatus("Cannot parse JSON for positions: " + e.getMessage());
+        }
     }
 
     private interface CheckedListener {
@@ -489,8 +863,29 @@ public class ModMenu {
         boolean showTimer = showIngame && prefs.getBoolean("timer_enabled", true);
         timerLabel.setVisibility(showTimer ? View.VISIBLE : View.GONE);
 
-        // Instant-restart marker -> trigger PressToStart on the fresh scene.
-        nCheckMarker();
+        // View-bobbing toggle (native zeroes HeadBob amplitudes; resend ~1Hz
+        // so freshly loaded scenes get zeroed too, restore once when turned off).
+        boolean noBob = prefs.getBoolean("no_bob", false);
+        long nowMs = SystemClock.elapsedRealtime();
+        if (noBob && nowMs - lastBobMs > 1000) {
+            if (nNoBob(true)) { lastBobMs = nowMs; lastNoBobSent = true; }
+        }
+        if (!noBob && lastNoBobSent) {
+            nNoBob(false);
+            lastNoBobSent = false;
+        }
+
+        // Ads suppression (house promo / interstitial / banner) ~1Hz.
+        if (nowMs - lastAdsMs > 1000) {
+            nSuppressAds();
+            lastAdsMs = nowMs;
+        }
+
+        // Apply the selected item preset on fresh-scene edges (native applies
+        // once per scene: main-menu appearance or run start).
+        if ((inMainMenu && !prevInMainMenuState) || (inGame && !prevInGame)) {
+            nApplyPreset(currentSelectedPreset(), currentCustomJson());
+        }
 
         // FPS unlock once native side is ready.
         if (!fpsApplied && prefs.getBoolean("fps240", true) && nIsReady()) {
@@ -517,6 +912,7 @@ public class ModMenu {
             timerRunning = false;
         }
         prevInGame = inGame;
+        prevInMainMenuState = inMainMenu;
 
         // Practice: auto instant-restart on catch/death.
         if (prefs.getBoolean("practice", false) && dead && !prevDead && (started || prevInGame)) {

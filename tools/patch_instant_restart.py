@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Instant-restart patch for SchoolBoyMod.dll (3.0.0 -> 3.0.2).
+"""Instant-restart patch for SchoolBoyMod.dll (3.0.0 -> 3.0.3).
 
 Supersedes the 3.0.1 approach (Loading scene + needWakeUp dream animation),
 which playtested badly: long loading bar + wake-up cutscene.
 
 Pressing the restart hotkey now:
  1. resets Time.timeScale to 1,
- 2. sets SessionManager.currentRestartLevel = "InstantRestart" (marker),
+ 2. sets SessionManager.needSkipMenu = true and needWakeUp = false
+    (the game's own "skip menu, start gameplay directly" flags),
  3. synchronously loads "Level_A" via SceneManager.LoadScene (no Loading
-    scene / long loading bar),
-and GameStateService.Tick (mod code, appended block) then detects the marker
-on the fresh scene, clears it, and invokes GameManager.PressToStart() -- the
-same call the menu Continue button makes -- so the normal default intro
-cutscene plays (skippable by pressing twice at the bottom), exactly like a
-fresh game start. No needWakeUp / dream wake-up timeline.
+    scene / long loading bar).
+The fresh scene's GameManager.Start() then sees needSkipMenu and invokes
+StartGame() itself (~10 ms later), so gameplay resumes immediately with no
+intro cutscene and no PressToStart race (the v3.0.2 marker+PressToStart
+approach was slow and could crash). No needWakeUp / dream wake-up timeline.
 
 Applied by direct byte/IL patching of the compiled 3.0.0 DLL:
 - version strings 3.0.0 -> 3.0.2 in place;
@@ -23,9 +23,8 @@ Applied by direct byte/IL patching of the compiled 3.0.0 DLL:
 - nine new #US strings appended (K bytes), #GUID/#Blob/debug/import data
   shifted by K inside .text;
 - GameStateService.TryRestart replaced with a new body (in extended region);
-- GameStateService.Tick relocated: original code + appended marker-check
-  block (final ret -> br.s into the block);
-- MethodDef RVAs for TryRestart (rid 71) and Tick (rid 68) repointed.
+- GameStateService.Tick untouched (no marker block needed);
+- MethodDef RVA for TryRestart (rid 71) repointed.
 
 Run from repo root:  python3 tools/patch_instant_restart.py [input.dll] [output.dll]
 Input : pristine 3.0.0 DLL. Default: extracted from git commit 43cbded
@@ -122,6 +121,7 @@ T_STR_EQ = 0x0a000068; T_CONCAT = 0x0a00002f; T_EX_MSG = 0x0a00002e; T_LOGERROR 
 T_GET_LOG = 0x060000f0
 F_MGRTYPE = 0x04000024; F_MANAGER = 0x04000025
 TY_TYPE = 0x01000022; TY_OBJECT = 0x01000012; TY_STRING = 0x0100004a; TY_SINGLE = 0x0100006d
+TY_BOOL = 0x01000066
 TOK_FAILED = 0x7000091d
 TOK_EMPTY = 0x70000000
 
@@ -141,20 +141,20 @@ class Asm:
             self.code[pos] = d & 0xff
         return bytes(self.code)
 
-# ---------- 1) version bump 3.0.0 -> 3.0.2 ----------
+# ---------- 1) version bump 3.0.0 -> 3.0.3 ----------
 n = 0; i = 0
 while True:
     i = data.find(b"3.0.0", i)
     if i < 0: break
-    data[i+4] = ord('2'); n += 1; i += 5
+    data[i+4] = ord('3'); n += 1; i += 5
 assert n == 3, n
 n = 0; i = 0
 while True:
     i = data.find("3.0.0".encode('utf-16-le'), i)
     if i < 0: break
-    data[i+8] = 0x32; n += 1; i += 10
+    data[i+8] = 0x33; n += 1; i += 10
 assert n == 6, n
-print("version bumped to 3.0.2 (ascii=3 utf16=6)")
+print("version bumped to 3.0.3 (ascii=3 utf16=6)")
 
 # ---------- 2) RestartFeature log string rewrite ----------
 old_log = "Restart hotkey: invoked the game's RestartGame method."
@@ -192,7 +192,7 @@ p32(SEC_HDR+80+20, 0x1c000 + EXT)            # .reloc PointerToRawData
 def us_entry(s):
     b = s.encode('utf-16-le'); f = len(b) + 1; assert f < 128
     return bytes([f]) + b + b'\x00'
-NEW_STRINGS = ["SessionManager", "currentRestartLevel", "InstantRestart", "PressToStart",
+NEW_STRINGS = ["SessionManager", "currentRestartLevel", "needSkipMenu", "needWakeUp",
                "Level_A", "LoadScene", "UnityEngine.SceneManagement.SceneManager",
                "UnityEngine.Time", "timeScale"]
 entries = [us_entry(s) for s in NEW_STRINGS]
@@ -255,11 +255,22 @@ a.e(0x22); a.code.extend(struct.pack('<f', 1.0))   # ldc.r4 1.0
 a.e(0x8c); a.tok(TY_SINGLE)                  # box Single
 a.e(0x14)                                    # ldnull index
 a.e(0x6f); a.tok(T_PI_SETVALUE)
-# marker: SessionManager.currentRestartLevel = "InstantRestart"
+# skip-menu flags: SessionManager.needSkipMenu = true, needWakeUp = false
+a.e(0x72); a.tok(TOK["SessionManager"])
+a.e(0x28); a.tok(T_TYPE); a.e(0x28); a.tok(T_FINDOBJ)
+a.e(0x72); a.tok(TOK["needSkipMenu"])
+a.e(0x17); a.e(0x8c); a.tok(TY_BOOL)         # ldc.i4.1; box bool
+a.e(0x28); a.tok(T_SET); a.e(0x26)           # pop bool
+a.e(0x72); a.tok(TOK["SessionManager"])
+a.e(0x28); a.tok(T_TYPE); a.e(0x28); a.tok(T_FINDOBJ)
+a.e(0x72); a.tok(TOK["needWakeUp"])
+a.e(0x16); a.e(0x8c); a.tok(TY_BOOL)         # ldc.i4.0; box bool
+a.e(0x28); a.tok(T_SET); a.e(0x26)           # pop bool
+# keep the game's restart bookkeeping consistent
 a.e(0x72); a.tok(TOK["SessionManager"])
 a.e(0x28); a.tok(T_TYPE); a.e(0x28); a.tok(T_FINDOBJ)
 a.e(0x72); a.tok(TOK["currentRestartLevel"])
-a.e(0x72); a.tok(TOK["InstantRestart"])
+a.e(0x72); a.tok(TOK["Level_A"])
 a.e(0x28); a.tok(T_SET); a.e(0x26)           # pop bool
 # SceneManager.LoadScene("Level_A") via AccessTools.Method(..., new[]{typeof(Type)}, null)
 a.e(0x72); a.tok(TOK["UnityEngine.SceneManagement.SceneManager"])
@@ -298,59 +309,22 @@ body_tr += b'\x00' * ((4 - len(body_tr) % 4) % 4)
 body_tr += eh
 print("TryRestart: code", len(code_tr), "try", try_off, try_len, "hdl", a.labels['Lhandler'], hdl_len, "body", len(body_tr))
 
-# ---------- 9) Tick append block ----------
-b = Asm()
-b.e(0x72); b.tok(TOK["SessionManager"])
-b.e(0x28); b.tok(T_TYPE); b.e(0x28); b.tok(T_FINDOBJ)   # [sm]
-b.e(0x25); b.br(0x2d, 'Lhave'); b.e(0x26, 0x2a)         # dup; brtrue; pop; ret
-b.lab('Lhave')
-b.e(0x25)                                              # dup -> [sm, sm]
-b.e(0x72); b.tok(TOK["currentRestartLevel"])
-b.e(0x28); b.tok(T_GET)                                # [sm, val]
-b.e(0x74); b.tok(TY_STRING)                            # castclass string
-b.e(0x72); b.tok(TOK["InstantRestart"])
-b.e(0x28); b.tok(T_STR_EQ)                             # [sm, bool]
-b.br(0x2c, 'Ldone'); b.e(0x26)                         # brfalse -> [sm]; pop
-b.e(0x02); b.e(0x7b); b.tok(F_MGRTYPE); b.br(0x2c, 'Lret')   # _managerType null? -> ret
-b.e(0x02); b.e(0x7b); b.tok(F_MANAGER); b.e(0x28); b.tok(T_ISALIVE); b.br(0x2c, 'Lret')
-# clear marker
-b.e(0x72); b.tok(TOK["SessionManager"])
-b.e(0x28); b.tok(T_TYPE); b.e(0x28); b.tok(T_FINDOBJ)
-b.e(0x72); b.tok(TOK["currentRestartLevel"])
-b.e(0x72); b.tok(TOK_EMPTY)
-b.e(0x28); b.tok(T_SET); b.e(0x26)                     # pop
-# PressToStart on fresh manager
-b.e(0x02); b.e(0x7b); b.tok(F_MANAGER)
-b.e(0x02); b.e(0x7b); b.tok(F_MGRTYPE)
-b.e(0x72); b.tok(TOK["PressToStart"])
-b.e(0x14); b.e(0x14)
-b.e(0x28); b.tok(T_ACC_METHOD)
-b.e(0x14); b.e(0x6f); b.tok(T_INVOKE); b.e(0x26)
-b.e(0x2a)                                              # ret
-b.lab('Ldone'); b.e(0x26, 0x2a)
-b.lab('Lret'); b.e(0x2a)
-append = b'\x00' + b.done()          # first byte = br.s operand (0)
-new_tick_code = tick_code_orig[:-1] + b'\x2b' + append
-hdr_tick = struct.pack('<HHII', 0x3013, 8, len(new_tick_code), 0x11000012)
-body_tick = hdr_tick + new_tick_code
-body_tick += b'\x00' * ((4 - len(body_tick) % 4) % 4)
-print("Tick append", len(append), "new code", len(new_tick_code), "body", len(body_tick))
+# ---------- 9) Tick untouched ----------
+# v3.0.3 needs no marker/Poll block: the fresh scene's GameManager.Start()
+# consumes needSkipMenu itself and invokes StartGame().
 
 # ---------- 10) place bodies in extended region ----------
 cave_off = (US_END + K + len(chunk) + 3) & ~3
 print("cave fileoff", hex(cave_off), "RVA", hex(cave_off - TEXT_RAW + TEXT_VA))
 assert r2o(0xd590) < cave_off
-assert all(x == 0 for x in data[cave_off:cave_off+len(body_tr)+len(body_tick)])
+assert all(x == 0 for x in data[cave_off:cave_off+len(body_tr)])
 off_tr = cave_off
-off_tick = off_tr + ((len(body_tr) + 3) & ~3)
-assert off_tick + len(body_tick) <= TEXT_RAW + TEXT_RAWSIZE + EXT, "bodies overflow extended .text"
+assert off_tr + len(body_tr) <= TEXT_RAW + TEXT_RAWSIZE + EXT, "body overflows extended .text"
 data[off_tr:off_tr+len(body_tr)] = body_tr
-data[off_tick:off_tick+len(body_tick)] = body_tick
 rva_tr = off_tr - TEXT_RAW + TEXT_VA
-rva_tick = off_tick - TEXT_RAW + TEXT_VA
 
 # ---------- 11) MethodDef RVA repoint ----------
-for rid, new_rva in ((71, rva_tr), (68, rva_tick)):
+for rid, new_rva in ((71, rva_tr),):
     row = r0.t.MethodDef.rows[rid-1]
     fo = row.struct.get_field_absolute_offset('Rva')
     assert u32(fo) == row.Rva
