@@ -376,7 +376,11 @@ namespace SbraSpeedrunExtras
 
         // -------------------------------------------------------- view bobbing
 
-        internal void ZeroHeadBob(object headScript)
+        /// <summary>
+        /// Applies the current state of the "Disable view bobbing" switch to one camera head.
+        /// Called from a prefix on LateUpdate, i.e. before the game reads the amplitudes.
+        /// </summary>
+        internal void ApplyHeadBob(object headScript, bool disable)
         {
             if (headScript == null) return;
             if (_bobFailures > 20) return;
@@ -395,7 +399,17 @@ namespace SbraSpeedrunExtras
                     LogProblem("head bob fields on " + type.FullName);
                     return;
                 }
-                access.Apply(headScript);
+                int change = access.Apply(headScript, disable, _bobSnapshots);
+                if (change == 1 && !_loggedBobOff)
+                {
+                    _loggedBobOff = true;
+                    Logger.LogInfo("View bobbing off: the head-bob amplitudes are saved so the "
+                                   + "switch can put them back without reloading the level.");
+                }
+                else if (change == 2)
+                {
+                    Logger.LogInfo("View bobbing restored.");
+                }
             }
             catch (Exception e)
             {
@@ -405,6 +419,16 @@ namespace SbraSpeedrunExtras
         }
 
         private readonly Dictionary<Type, BobAccess> _bobAccess = new Dictionary<Type, BobAccess>();
+
+        /// <summary>
+        /// The original amplitudes, per camera head. Nothing in the game writes BobHeight /
+        /// BobSideMovement / BobSwayAngle after the scene loads, so simply stopping the
+        /// zeroing would leave the camera permanently still: the switch has to put the values
+        /// back itself for "off" to take effect mid-run.
+        /// </summary>
+        private readonly Dictionary<int, BobSnapshot> _bobSnapshots = new Dictionary<int, BobSnapshot>();
+
+        private bool _loggedBobOff;
 
         /// <summary>Field handles for one camera-head script (FP_Head / MetelFP_Head).</summary>
         private sealed class BobAccess
@@ -436,14 +460,77 @@ namespace SbraSpeedrunExtras
                 return new BobAccess(head, height, side, sway);
             }
 
-            public void Apply(object headScript)
+            /// <returns>0 nothing changed, 1 bobbing was just switched off, 2 it was restored.</returns>
+            public int Apply(object headScript, bool disable, Dictionary<int, BobSnapshot> snapshots)
             {
                 object bob = _head.GetValue(headScript);
-                if (bob == null) return;
-                if (bob is UnityEngine.Object alive && alive == null) return;   // destroyed component
+                if (bob == null) return 0;
+                if (bob is UnityEngine.Object alive && alive == null) return 0;   // destroyed component
+
+                int id = ((UnityEngine.Object)headScript).GetInstanceID();
+                float height = (float)_height.GetValue(bob);
+                float side = (float)_side.GetValue(bob);
+                float sway = (float)_sway.GetValue(bob);
+                bool moving = height != 0f || side != 0f || sway != 0f;
+
+                if (!disable)
+                {
+                    BobSnapshot saved;
+                    if (snapshots.TryGetValue(id, out saved) && ReferenceEquals(saved.Bob, bob))
+                    {
+                        _height.SetValue(bob, saved.Values[0]);
+                        _side.SetValue(bob, saved.Values[1]);
+                        _sway.SetValue(bob, saved.Values[2]);
+                        snapshots.Remove(id);
+                        return 2;
+                    }
+                    return 0;
+                }
+
+                if (!moving)
+                {
+                    // Already still: either we zeroed it earlier this run, or something else
+                    // did. Either way there is nothing to remember, so do not latch the zeros
+                    // as if they were the game's own amplitudes.
+                    return 0;
+                }
+
+                BobSnapshot known;
+                if (!snapshots.TryGetValue(id, out known) || !ReferenceEquals(known.Bob, bob))
+                {
+                    if (snapshots.Count > 32) PruneDead(snapshots);
+                    snapshots[id] = new BobSnapshot(bob, height, side, sway);
+                }
                 _height.SetValue(bob, 0f);
                 _side.SetValue(bob, 0f);
                 _sway.SetValue(bob, 0f);
+                return 1;
+            }
+
+            /// <summary>Drop camera heads that no longer exist (scene reloads recycle instance ids).</summary>
+            private static void PruneDead(Dictionary<int, BobSnapshot> snapshots)
+            {
+                List<int> dead = new List<int>();
+                foreach (KeyValuePair<int, BobSnapshot> pair in snapshots)
+                {
+                    UnityEngine.Object o = pair.Value.Bob;
+                    if (o == null) dead.Add(pair.Key);
+                }
+                for (int i = 0; i < dead.Count; i++) snapshots.Remove(dead[i]);
+                if (snapshots.Count > 64) snapshots.Clear();
+            }
+        }
+
+        /// <summary>One camera head's untouched head-bob amplitudes.</summary>
+        private sealed class BobSnapshot
+        {
+            public readonly UnityEngine.Object Bob;
+            public readonly float[] Values;
+
+            public BobSnapshot(UnityEngine.Object bob, float height, float side, float sway)
+            {
+                Bob = bob;
+                Values = new[] { height, side, sway };
             }
         }
 
@@ -724,12 +811,16 @@ namespace SbraSpeedrunExtras
                 return true;
             }
 
-            /// <summary>Prefix on FP_Head.LateUpdate / MetelFP_Head.LateUpdate.</summary>
+            /// <summary>
+            /// Prefix on FP_Head.LateUpdate / MetelFP_Head.LateUpdate. Runs in both states:
+            /// zeroing the amplitudes while the switch is on, putting them back the frame
+            /// after it is turned off so bobbing returns without reloading the level.
+            /// </summary>
             public static void HeadBobPrefix(object __instance)
             {
                 var p = Instance;
-                if (p == null || !p.DisableViewBobbing.Value) return;
-                p.ZeroHeadBob(__instance);
+                if (p == null) return;
+                p.ApplyHeadBob(__instance, p.DisableViewBobbing.Value);
             }
 
             /// <summary>Prefix that switches a method off (used for the legacy plugin).</summary>
