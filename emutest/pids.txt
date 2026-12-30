@@ -1,0 +1,3 @@
+right-after-launch pid=NONE
+after90 pid=NONE
+final pid=NONE

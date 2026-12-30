@@ -1,2 +1,2 @@
-adb: no devices/emulators found
-install exit=1
+timeout: failed to run command ‘adb’: No such file or directory
+install exit=127
