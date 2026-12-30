@@ -57,16 +57,24 @@ jobs:
       - name: Create AVD and start emulator
         run: |
           set +e
+          : > emutest/boot.txt
           EMU="$ANDROID_HOME/emulator/emulator"
           "$EMU" -accel-check >> emutest/boot.txt 2>&1
-          echo no | avdmanager create avd -n test -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
+          # Newer avdmanager defaults to ~/.config/.android/avd while the
+          # emulator searches $HOME/.android/avd -- pin ANDROID_AVD_HOME and
+          # create at an explicit path so both sides agree.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n test -p "$ANDROID_AVD_HOME/test.avd" -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
           avdmanager list avd >> emutest/boot.txt 2>&1
+          "$EMU" -list-avds >> emutest/boot.txt 2>&1
           nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-audio \
             -no-boot-anim -camera-back none -memory 4096 -cores 4 -no-snapshot \
             > emutest/emulator.log 2>&1 &
           echo $! > emutest/emulator.pid
-          adb wait-for-device >> emutest/boot.txt 2>&1
+          timeout 180 adb wait-for-device >> emutest/boot.txt 2>&1
           for i in $(seq 1 40); do
+            kill -0 "$(cat emutest/emulator.pid)" 2>/dev/null || { echo "emulator process died at t=$((i*30))s" >> emutest/boot.txt; break; }
             BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
             echo "t=$((i*30))s boot_completed=$BC" >> emutest/boot.txt
             [ "$BC" = "1" ] && break
