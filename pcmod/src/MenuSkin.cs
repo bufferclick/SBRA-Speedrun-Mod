@@ -38,7 +38,7 @@ namespace SbraSpeedrunExtras
         internal static readonly Color InkInverted = new Color(0f, 0f, 0f, 1f);
 
         internal static readonly Color Window = new Color(0.031f, 0.031f, 0.031f, 1f);
-        internal static readonly Color Card = new Color(0.055f, 0.055f, 0.055f, 1f);
+        internal static readonly Color CardFill = new Color(0.055f, 0.055f, 0.055f, 1f);
         internal static readonly Color Inset = new Color(0.094f, 0.094f, 0.094f, 1f);
         internal static readonly Color Elevated = new Color(0.145f, 0.145f, 0.145f, 1f);
         internal static readonly Color Hairline = new Color(0.235f, 0.235f, 0.235f, 1f);
@@ -64,7 +64,7 @@ namespace SbraSpeedrunExtras
             switch (role)
             {
                 case "window": return Window;
-                case "card": return Card;
+                case "card": return CardFill;
                 case "inset": return Inset;
                 case "elevated": return Elevated;
                 case "accent": return Ink;                       // white is the only accent there is
@@ -166,22 +166,14 @@ namespace SbraSpeedrunExtras
         // ---------------------------------------------------------------- the plugin's widgets
 
         static GUIStyle _card, _title, _text, _dim, _button, _buttonOn, _boxOff, _boxOn, _mark, _rule;
-        static Font _font;
 
-        static Font PickFont()
-        {
-            if (_font != null) return _font;
-            try
-            {
-                if (GUI.skin != null && GUI.skin.font != null)
-                {
-                    _font = GUI.skin.font;
-                    return _font;
-                }
-            }
-            catch { }
-            return null;
-        }
+        // Font sizes only, never a Font: UnityEngine.Font lives in UnityEngine.TextRenderingModule,
+        // which this project deliberately does not reference, and every style built here is copied
+        // from the current skin anyway - so it already carries the font Unity picked, Cyrillic
+        // included. Choosing a face here would only risk a panel in a font that cannot spell Russian.
+        const int SizeTitle = 15;
+        const int SizeText = 13;
+        const int SizeSmall = 12;
 
         static GUIStyle FromSkin(bool box)
         {
@@ -197,10 +189,8 @@ namespace SbraSpeedrunExtras
             return new GUIStyle();
         }
 
-        static void UseFont(GUIStyle s, int size)
+        static void UseSize(GUIStyle s, int size)
         {
-            Font f = PickFont();
-            if (f != null) s.font = f;
             if (size > 0) s.fontSize = size;
         }
 
@@ -217,7 +207,7 @@ namespace SbraSpeedrunExtras
             s.margin = new RectOffset(0, 0, 0, 0);
             s.wordWrap = true;
             s.richText = false;
-            UseFont(s, size);
+            UseSize(s, size);
             return s;
         }
 
@@ -233,14 +223,14 @@ namespace SbraSpeedrunExtras
             s.margin = new RectOffset(0, 0, 0, 0);
             s.wordWrap = false;
             s.richText = false;
-            UseFont(s, 0);
+            UseSize(s, SizeText);
             return s;
         }
 
         /// <summary>One card: a near black rectangle with a hairline edge.</summary>
         internal static GUIStyle Card()
         {
-            if (_card == null) _card = Bordered(Card, Hairline, 12, 10);
+            if (_card == null) _card = Bordered(CardFill, Hairline, 12, 10);
             return _card;
         }
 
@@ -248,7 +238,7 @@ namespace SbraSpeedrunExtras
         {
             if (_title == null)
             {
-                _title = Plain(0, Ink);
+                _title = Plain(SizeTitle, Ink);
                 _title.wordWrap = false;
             }
             return _title;
@@ -256,13 +246,13 @@ namespace SbraSpeedrunExtras
 
         internal static GUIStyle Text()
         {
-            if (_text == null) _text = Plain(0, Ink);
+            if (_text == null) _text = Plain(SizeText, Ink);
             return _text;
         }
 
         internal static GUIStyle Dim()
         {
-            if (_dim == null) _dim = Plain(0, InkMuted);
+            if (_dim == null) _dim = Plain(SizeSmall, InkMuted);
             return _dim;
         }
 
@@ -381,7 +371,7 @@ namespace SbraSpeedrunExtras
                         if (item == null || !definition.IsInstanceOfType(item)) continue;
                         if (!SeenThemes.Add(item)) continue;
                         GreyField(item, "<Background>k__BackingField", Window);
-                        GreyField(item, "<Surface>k__BackingField", Card);
+                        GreyField(item, "<Surface>k__BackingField", CardFill);
                         GreyField(item, "<Accent>k__BackingField", Ink);
                         GreyField(item, "<Text>k__BackingField", Ink);
                     }
