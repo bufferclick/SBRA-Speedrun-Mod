@@ -42,7 +42,7 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.2.0";
+        public const string PluginVersion = "1.3.0";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -124,16 +124,24 @@ namespace SbraSpeedrunExtras
         {
             Instance = this;
 
-            bool bobDefault = ReadLegacyViewBobSetting();
+            // Normal camera behaviour first: the box has to be ticked to lose the bobbing.
+            bool bobDefault = false;
             DisableViewBobbing = Config.Bind("Camera", "Disable view bobbing", bobDefault,
-                "Stops the camera from bobbing while walking and running. " +
-                "Also available as a switch in the mod menu, Settings tab.");
+                "Tick to stop the camera from bobbing while walking and running. " +
+                "Also available as a checkbox in the mod menu, Settings tab.");
             InstantRestart = Config.Bind("Restart", "Instant restart", true,
                 "The restart hotkey loads the level immediately: no loading bar, no main " +
                 "menu, no intro cutscene. Same difficulty, same run settings.");
             RestartScene = Config.Bind("Restart", "Restart scene", "Level_A",
                 "Scene loaded by the instant restart. The game's own loading screen always " +
                 "returns to Level_A. Use 'current' to reload whatever scene you are in.");
+            if (ReadLegacyViewBobSetting())
+            {
+                Logger.LogInfo("Note: the older standalone SBRA.ViewBob.dll had the bobbing " +
+                               "switched off. Bobbing now starts enabled as in the vanilla game; " +
+                               "use the checkbox in the mod menu to switch it off again.");
+            }
+
             PreloadLevel = Config.Bind("Restart", "Preload level in background", true,
                 "Keeps a copy of the level scene already loaded in the background while you " +
                 "play, so restarting only has to switch to it instead of loading the house from " +
@@ -491,18 +499,7 @@ namespace SbraSpeedrunExtras
                 }
 
                 bool current = DisableViewBobbing.Value;
-                bool next = current;
-
-                if (_drawToggle != null && _locKeysRegistered)
-                {
-                    // value as the player reads it: is the camera bobbing?
-                    object result = _drawToggle.Invoke(menu, new object[] { ToggleKey, !current, true });
-                    if (result is bool flagged) next = !flagged;
-                }
-                else
-                {
-                    next = DrawFallbackToggle(current);
-                }
+                bool next = DrawCheckboxRow(current);
 
                 if (next != current)
                 {
@@ -561,33 +558,34 @@ namespace SbraSpeedrunExtras
             if (strings == null) return;
             if (!strings.ContainsKey(CardKey))
                 strings[CardKey] = new[] { "Camera", "Камера" };
-            // The menu's toggle prints "Enabled"/"Disabled" for whatever value it is given, so
-            // the row has to be named after the camera effect itself and given the value of the
-            // effect - otherwise switching bobbing off would read "Disable view bobbing: Enabled".
+            // A checkbox shows its own state, so the label can simply say what ticking does:
+            // ticked = the bobbing is gone, unticked = it is back.
             if (!strings.ContainsKey(ToggleKey))
-                strings[ToggleKey] = new[] { "View bobbing", "Покачивание камеры" };
+                strings[ToggleKey] = new[] { "Disable view bobbing", "Отключить покачивание камеры" };
             _locKeysRegistered = true;
         }
 
         /// <summary>
-        /// Only used if the installed menu has no DrawToggle(string, bool, bool) to borrow.
-        /// Like the mod's own row it states whether the camera is bobbing, so a turned-off
-        /// bobbing reads "View bobbing - Disabled".
+        /// "Disable view bobbing" with a checkbox at the end of the row. Ticking it takes the
+        /// bobbing away, unticking gives it back - a box shows its own state, so the row can
+        /// never read as the opposite of what it does the way a text label can.
         /// </summary>
-        private bool DrawFallbackToggle(bool current)
+        private bool DrawCheckboxRow(bool current)
         {
+            Color remembered = GUI.color;
             GUILayout.BeginHorizontal();
             GUILayout.Label(Text(ToggleKey), GUILayout.ExpandWidth(true));
-            string state = current ? Text("Disabled") : Text("Enabled");
-            bool clicked = GUILayout.Button(state, GUILayout.Width(88f), GUILayout.Height(34f));
+            GUI.color = current ? Color.white : new Color(1f, 1f, 1f, 0.65f);
+            bool next = GUILayout.Toggle(current, string.Empty, GUILayout.Width(26f), GUILayout.Height(26f));
+            GUI.color = remembered;
             GUILayout.EndHorizontal();
-            return clicked ? !current : current;
+            return next;
         }
 
         private static readonly Dictionary<string, string[]> FallbackText = new Dictionary<string, string[]>
         {
             { CardKey, new[] { "Camera", "Камера" } },
-            { ToggleKey, new[] { "View bobbing", "Покачивание камеры" } },
+            { ToggleKey, new[] { "Disable view bobbing", "Отключить покачивание камеры" } },
             { "Enabled", new[] { "Enabled", "Включено" } },
             { "Disabled", new[] { "Disabled", "Выключено" } },
         };
@@ -1077,7 +1075,15 @@ namespace SbraSpeedrunExtras
                     __result = true;
                     return false;
                 }
-                if (!CanRestart(__instance)) return true;
+                if (!CanRestart(__instance))
+                {
+                    // Beaten the game, died on the end screen, mid-intro - the tool refuses the
+                    // restart in those states, but reloading the level still works, and the key
+                    // is supposed to mean "put me back at the start". DoInstantRestart checks
+                    // everything it needs by itself and returns false if it cannot.
+                    p.LogOnce("canrestart", "Restart note: the speedrun tool reported that a " +
+                                "restart is not possible in this state; restarting the level anyway.");
+                }
 
                 // Declare the intent first: if the mod then reaches the game's own RestartGame
                 // (older versions of the tool do exactly that) the prefix there is allowed to

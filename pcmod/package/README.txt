@@ -1,6 +1,6 @@
 # SBRA Speedrun Extras
 
-**Version:** 1.2.0 (mod pack v3.1.2)
+**Version:** 1.3.0 (mod pack v3.1.3)
 **Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
 **Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
 **Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
@@ -11,15 +11,16 @@ original files and can remove this at any time.
 
 ## What's new
 
-### 1. A "view bobbing" switch in the mod menu
+### 1. A "disable view bobbing" checkbox in the mod menu
 
 Mod menu -> **Settings** tab -> new **Camera** card:
 
     Camera
-    View bobbing                    [ Enabled / Disabled ]
+    Disable view bobbing            [ ]
 
-The row describes the camera, so it reads the way you would expect: when the bobbing is
-gone it says **Disabled**, and switching it to Enabled brings the bobbing back.
+Tick the box and the camera stops bobbing; untick it and the bobbing returns. It is a
+checkbox rather than a text switch precisely so the row cannot read as the opposite of
+what it is doing, and view bobbing is **on** (vanilla behaviour) after a fresh install.
 
 It uses the mod's own card and switch widgets, so it matches the theme, the UI scale and
 the Russian / English language of the menu (Russian label: «Покачивание камеры»). Flipping it takes effect immediately, mid-run, and the choice is saved to
@@ -95,7 +96,7 @@ settings to the fresh scene exactly as before.
 is closed):
 
     [Camera]
-    Disable view bobbing = false      # same as the switch in the menu
+    Disable view bobbing = false      # the checkbox in the menu; false = vanilla camera
 
     [Restart]
     Instant restart = true            # false = go back to the game's own restart
