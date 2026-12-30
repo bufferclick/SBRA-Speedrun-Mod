@@ -1,9 +1,11 @@
 name: Emulator test SBRA mobile APK
 
 # Installs the published sbramobile-mod-v5 APK on a GitHub-hosted Android
-# emulator (arm64-v8a), launches it, and commits screenshots + logs to
-# emutest/ on this branch for review. Runs when this workflow file changes
-# (or via manual dispatch once it exists on the default branch).
+# emulator (x86_64 google_apis, ARM translation), launches it, and commits
+# screenshots + logs to emutest/ on this branch for review. Runs when this
+# workflow file changes (or via manual dispatch once on the default branch).
+# The emulator is managed manually (no emulator action) so boot problems
+# produce diagnostics instead of opaque timeouts.
 
 on:
   workflow_dispatch:
@@ -23,7 +25,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,55 +40,83 @@ jobs:
           ls -la work
           sha256sum work/*.apk | tee emutest/apk-sha256.txt
 
-      - name: Emulator install + launch test
-        uses: ReactiveCircus/android-emulator-runner@v2
+      - name: Enable KVM acceleration
+        run: |
+          set +e
+          ls -la /dev/kvm >> emutest/boot.txt 2>&1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >> emutest/boot.txt 2>&1
+          sudo udevadm control --reload-rules >> emutest/boot.txt 2>&1
+          sudo udevadm trigger --name-match=kvm >> emutest/boot.txt 2>&1
+          ls -la /dev/kvm >> emutest/boot.txt 2>&1
+
+      - name: Set up Android SDK + emulator + system image
+        uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: |
-            set +e
-            APK=$(ls work/*.apk | head -1)
-            echo "APK=$APK" | tee emutest/env.txt
-            adb wait-for-device
-            for i in $(seq 1 120); do
-              BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-              [ "$BC" = "1" ] && break
-              sleep 5
-            done
-            echo "boot_completed=$BC" >> emutest/env.txt
-            adb shell getprop ro.build.version.release >> emutest/env.txt 2>&1
-            adb shell getprop ro.product.cpu.abi >> emutest/env.txt 2>&1
-            adb install -r -t -d "$APK" > emutest/install.txt 2>&1
-            echo "install exit=$?" >> emutest/install.txt
-            cat emutest/install.txt
-            adb shell pm list packages | grep -i sbramobile > emutest/packages.txt 2>&1
-            adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.sbramobile.schoolboy.runaway > emutest/activity.txt 2>&1
-            cat emutest/activity.txt
-            ACT=$(grep -o 'com\.sbramobile[^[:space:]]*' emutest/activity.txt | head -1)
-            echo "activity=$ACT" >> emutest/env.txt
-            adb logcat -c
-            adb shell am start -W -n "$ACT" > emutest/launch.txt 2>&1
-            echo "launch exit=$?" >> emutest/launch.txt
-            cat emutest/launch.txt
-            sleep 90
-            adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
-            sleep 180
-            adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
-            sleep 120
-            adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-            adb exec-out cat /sdcard/ui.xml > emutest/ui.xml 2>/dev/null
-            adb shell dumpsys window windows > emutest/windows.txt 2>&1
-            adb logcat -d 2>/dev/null | tail -n 3000 > emutest/logcat.txt
-            ls -la emutest >> emutest/env.txt 2>&1
-            true
+          packages: 'platforms;android-35 build-tools;35.0.0 emulator system-images;android-35;google_apis;x86_64'
+
+      - name: Create AVD and start emulator
+        run: |
+          set +e
+          EMU="$ANDROID_HOME/emulator/emulator"
+          "$EMU" -accel-check >> emutest/boot.txt 2>&1
+          echo no | avdmanager create avd -n test -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
+          avdmanager list avd >> emutest/boot.txt 2>&1
+          nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-audio \
+            -no-boot-anim -camera-back none -memory 4096 -cores 4 -no-snapshot \
+            > emutest/emulator.log 2>&1 &
+          echo $! > emutest/emulator.pid
+          adb wait-for-device >> emutest/boot.txt 2>&1
+          for i in $(seq 1 40); do
+            BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "t=$((i*30))s boot_completed=$BC" >> emutest/boot.txt
+            [ "$BC" = "1" ] && break
+            sleep 30
+          done
+          adb devices >> emutest/boot.txt 2>&1
+          tail -n 40 emutest/emulator.log >> emutest/boot.txt 2>&1
+          true
+
+      - name: Install and launch the game
+        run: |
+          set +e
+          APK=$(ls work/*.apk | head -1)
+          echo "APK=$APK" | tee emutest/env.txt
+          adb shell getprop ro.build.version.release >> emutest/env.txt 2>&1
+          adb shell getprop ro.product.cpu.abi >> emutest/env.txt 2>&1
+          adb install -r -t -d "$APK" > emutest/install.txt 2>&1
+          echo "install exit=$?" >> emutest/install.txt
+          cat emutest/install.txt
+          adb shell pm list packages | grep -i sbramobile > emutest/packages.txt 2>&1
+          adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.sbramobile.schoolboy.runaway > emutest/activity.txt 2>&1
+          cat emutest/activity.txt
+          ACT=$(grep -o 'com\.sbramobile[^[:space:]]*' emutest/activity.txt | head -1)
+          echo "activity=$ACT" >> emutest/env.txt
+          adb logcat -c
+          adb shell am start -W -n "$ACT" > emutest/launch.txt 2>&1
+          echo "launch exit=$?" >> emutest/launch.txt
+          cat emutest/launch.txt
+          sleep 90
+          adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
+          sleep 180
+          adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
+          sleep 120
+          adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
+          adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+          adb exec-out cat /sdcard/ui.xml > emutest/ui.xml 2>/dev/null
+          adb shell dumpsys window windows > emutest/windows.txt 2>&1
+          adb logcat -d 2>/dev/null | tail -n 3000 > emutest/logcat.txt
+          ls -la emutest >> emutest/env.txt 2>&1
+          true
+
+      - name: Stop emulator
+        if: always()
+        run: |
+          set +e
+          adb emu kill >> emutest/boot.txt 2>&1
+          PID=$(cat emutest/emulator.pid 2>/dev/null)
+          [ -n "$PID" ] && kill "$PID" 2>/dev/null
+          tail -n 100 emutest/emulator.log > emutest/emulator-tail.txt 2>/dev/null
+          true
 
       - name: Commit emulator results
         if: always()
