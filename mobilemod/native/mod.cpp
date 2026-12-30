@@ -27,6 +27,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <csignal>
+#include <csetjmp>
+#include <atomic>
 
 #define LOG_TAG "SBRAMod"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -94,6 +97,8 @@ static bool g_ready = false;
 static std::mutex g_mutex;
 static std::chrono::steady_clock::time_point g_lastResolveAttempt;
 static bool g_lastResolveAttemptSet = false;
+static std::chrono::steady_clock::time_point g_readySince;
+static bool g_readySinceSet = false;
 static void* g_il2cppHandle = nullptr;
 
 // ---- cached game classes / methods / fields ----
@@ -384,6 +389,10 @@ static bool ensureResolvedLocked() {
 
     // PressToStart is no longer required (restart uses needSkipMenu -> StartGame).
     g_ready = g_gmClass && g_smClass && g_mFindObject;
+    if (g_ready && !g_readySinceSet) {
+        g_readySince = std::chrono::steady_clock::now();
+        g_readySinceSet = true;
+    }
     if (g_ready) LOGI("resolved GameManager=%p SessionManager=%p", (void*)g_gmClass, (void*)g_smClass);
     return g_ready;
 }
@@ -437,15 +446,60 @@ static bool isAliveUnity(void* obj) {
     return true;
 }
 
+// ---- crash guard for cross-thread Unity object searches ----
+// FindObjectOfType/FindObjectsOfType invoked from the mod's poll thread can
+// fault inside Unity internals while the runtime is still starting up (or a
+// scene is mid-teardown). The grace gate delays such searches until startup
+// has settled; the sigsetjmp guard turns any residual fault into a skipped
+// poll cycle instead of a crash. The handler only intercepts on threads
+// that installed a guard (thread_local), so Unity's own threads are
+// unaffected and still crash loudly if they fault unguarded.
+static thread_local sigjmp_buf* g_segvGuard = nullptr;
+static std::atomic<bool> g_segvHandlerInstalled{false};
+
+static void segvGuardHandler(int sig) {
+    if (g_segvGuard) siglongjmp(*g_segvGuard, 1);
+    std::signal(sig, SIG_DFL);
+    std::raise(sig);
+}
+
+static void installSegvGuard() {
+    if (g_segvHandlerInstalled.exchange(true)) return;
+    std::signal(SIGSEGV, segvGuardHandler);
+    std::signal(SIGBUS, segvGuardHandler);
+}
+
+static bool invokeGuarded(const Il2CppMethodInfo* method, void* obj, void** params, Il2CppObject** out) {
+    if (!method || !g_invoke) return false;
+    installSegvGuard();
+    sigjmp_buf buf;
+    sigjmp_buf* prev = g_segvGuard;
+    if (sigsetjmp(buf, 1) != 0) {
+        g_segvGuard = prev;
+        LOGW("guarded invoke recovered from SEGV (startup race?)");
+        return false;
+    }
+    g_segvGuard = &buf;
+    bool ok = invokeMethod(method, obj, params, out);
+    g_segvGuard = prev;
+    return ok;
+}
+
+static bool startupSettled() {
+    if (!g_readySinceSet) return false;
+    return std::chrono::steady_clock::now() - g_readySince >= std::chrono::milliseconds(2500);
+}
+
 static void* findUnityObject(Il2CppClass* klass) {
     if (!klass || !g_mFindObject) return nullptr;
+    if (!startupSettled()) return nullptr;
     const Il2CppType* type = g_class_get_type(klass);
     if (!type) return nullptr;
     Il2CppObject* typeObj = g_type_get_object(type);
     if (!typeObj) return nullptr;
     void* params[] = {typeObj};
     Il2CppObject* result = nullptr;
-    if (!invokeMethod(g_mFindObject, nullptr, params, &result)) return nullptr;
+    if (!invokeGuarded(g_mFindObject, nullptr, params, &result)) return nullptr;
     if (!isAliveUnity(result)) return nullptr;
     return result;
 }
@@ -611,12 +665,14 @@ static bool invokeInt(const Il2CppMethodInfo* m, void* obj, void** params, int& 
 static std::vector<void*> findObjectsOfTypeAll(Il2CppClass* klass) {
     std::vector<void*> out;
     if (!klass || !g_mFindObjectsOfType) return out;
+    if (!startupSettled()) return out;
     const Il2CppType* type = g_class_get_type(klass);
     if (!type) return out;
     Il2CppObject* typeObj = g_type_get_object(type);
     if (!typeObj) return out;
     void* params[] = {typeObj};
-    void* arr = invokeObj(g_mFindObjectsOfType, nullptr, params);
+    Il2CppObject* arr = nullptr;
+    if (!invokeGuarded(g_mFindObjectsOfType, nullptr, params, &arr)) return out;
     size_t n = arrayLengthOf(arr);
     for (size_t i = 0; i < n; i++) {
         void* e = arrayElem(arr, i);
@@ -948,6 +1004,7 @@ static bool setNoBobLocked(bool on) {
 }
 
 static void suppressAdsLocked() {
+    if (!startupSettled()) return;
     const float kHugeInterval = 1e9f;
     if (g_fAdsInstance) {
         void* inst = getStaticObjField(g_fAdsInstance);
