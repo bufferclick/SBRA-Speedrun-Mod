@@ -56,8 +56,8 @@
              504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
 using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
--rwxr-xr-x 1 runner runner 1487816 Dec 30 15:49 work/libsbramod.so
--rw-r--r-- 1 runner runner 30572 Dec 30 15:49 work/classes4.dex
+-rwxr-xr-x 1 runner runner 1491472 Dec 30 15:57 work/libsbramod.so
+-rw-r--r-- 1 runner runner 30572 Dec 30 15:58 work/classes4.dex
 patching classes2.dex
 inserted hook after line 145: invoke-static {p0}, Lcom/sbramod/ModMenu;->attach(Landroid/app/Activity;)V
 wrote work/patched_classes.dex (replaces classes2.dex)
@@ -68,7 +68,7 @@ added 10 entries from SBRAmobile/split_UnityDataAssetPack.apk
 added 588 entries from SBRAmobile/base.apk
 overlay dex -> classes4.dex
 extra file assets/sbramod/menu_icon.png <- mobilemod/assets/menu_icon.png
-wrote work/unsigned.apk: 597 entries, 306804852 bytes uncompressed
+wrote work/unsigned.apk: 597 entries, 306808508 bytes uncompressed
 removed requiredSplitTypes attribute from <manifest> (chunk 3)
 removed com.android.vending.splits.required meta-data (chunk 299)
 fixed manifest in work/unsigned.apk: 33196 -> 33076 bytes
@@ -168,8 +168,8 @@ application-label-bn:'SBRA'
 application-label-bs:'SBRA'
 application-label-ca:'SBRA'
 application-label-cs:'SBRA'
-total 253608
-drwxr-xr-x  2 runner runner      4096 Dec 30 15:49 .
-drwxr-xr-x 14 runner runner      4096 Dec 30 15:49 ..
--rw-r--r--  1 runner runner 257644117 Dec 30 15:49 SchoolBoyRunaway-Mobile-Mod.apk
--rw-r--r--  1 runner runner   2037168 Dec 30 15:49 SchoolBoyRunaway-Mobile-Mod.apk.idsig
+total 253612
+drwxr-xr-x  2 runner runner      4096 Dec 30 15:58 .
+drwxr-xr-x 14 runner runner      4096 Dec 30 15:58 ..
+-rw-r--r--  1 runner runner 257648213 Dec 30 15:58 SchoolBoyRunaway-Mobile-Mod.apk
+-rw-r--r--  1 runner runner   2037168 Dec 30 15:58 SchoolBoyRunaway-Mobile-Mod.apk.idsig
