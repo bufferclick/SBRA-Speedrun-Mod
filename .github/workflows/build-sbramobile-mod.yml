@@ -171,6 +171,7 @@ jobs:
             echo "no diagnostics to commit"
           else
             git commit -m "Mobile mod CI diagnostics [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
             git push origin HEAD:"$GITHUB_REF_NAME"
           fi
 
@@ -186,5 +187,6 @@ jobs:
             echo "no log to commit"
           else
             git commit -m "Mobile mod build failure log [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
             git push origin HEAD:"$GITHUB_REF_NAME"
           fi

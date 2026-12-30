@@ -1030,26 +1030,7 @@ static bool doRestartLocked() {
     return ok;
 }
 
-static bool checkMarkerLocked() {
-    return false;  // unused now: restart uses needSkipMenu (see doRestartLocked)
-    void* sm = findUnityObject(g_smClass);
-    if (!sm || !g_fCurrentRestartLevel) return false;
-    void* marker = getObjField(sm, g_fCurrentRestartLevel);
-    if (!stringEqualsAscii(marker, "InstantRestart")) return false;
-
-    void* mgr = findUnityObject(g_gmClass);
-    if (!mgr) return false;
-    int bits = computeUiStateLocked(mgr);
-    bool started = (bits & BIT_STARTED) != 0;
-    bool menuMain = (bits & BIT_MENU_MAIN) != 0;
-    if (started || !menuMain) return false; // wait until the fresh scene shows the menu
-
-    Il2CppString* empty = g_string_new("");
-    g_field_set(sm, g_fCurrentRestartLevel, empty);
-    bool ok = invokeMethod(g_mPressToStart, mgr, nullptr, nullptr);
-    LOGI("marker consumed, PressToStart ok=%d", ok ? 1 : 0);
-    return ok;
-}
+static bool checkMarkerLocked() { return false; }  // unused: restart now uses needSkipMenu
 
 // ---- JNI entry points (called from com.sbramod.ModMenu) ----
 
