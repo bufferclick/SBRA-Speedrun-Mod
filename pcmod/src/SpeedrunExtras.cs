@@ -145,7 +145,8 @@ namespace SbraSpeedrunExtras
             try
             {
                 AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
-                if (_harmony != null) _harmony.UnpatchAll(PluginGuid);
+                // UnpatchSelf() - UnpatchAll(string) is obsolete-as-error in Harmony 2.x.
+                if (_harmony != null) _harmony.UnpatchSelf();
             }
             catch (Exception e)
             {
