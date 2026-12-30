@@ -1,0 +1,49 @@
+name: Publish PC release asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v3.0.3-instant-restart'
+        required: true
+      file:
+        description: 'Asset file path in repo'
+        required: true
+        default: 'releases/SBRA-Speedrun-Mod-v3.0.3-InstantRestart.zip'
+      title:
+        description: 'Release title'
+        required: true
+      notes_file:
+        description: 'Release notes markdown file in repo (optional)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create release and upload asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          FILE: ${{ inputs.file }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes_file }}
+        run: |
+          set -e
+          test -f "$FILE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG exists; uploading asset"
+            gh release upload "$TAG" "$FILE" --clobber
+          elif [ -n "$NOTES" ]; then
+            gh release create "$TAG" "$FILE" --title "$TITLE" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "$FILE" --title "$TITLE" --notes "$TITLE"
+          fi
+          gh release view "$TAG" --json tagName,assets --jq '{tag:.tagName, assets:[.assets[].name]}'
