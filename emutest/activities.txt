@@ -1,7 +1,116 @@
+ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)
+Display #0 (activities from top to bottom):
+  * Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    mLastNonFullscreenBounds=Rect(71, 1003 - 1009, 1461)
+    isSleeping=false
+    topResumedActivity=ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+    * Hist  #0: ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+      packageName=com.sbramobile.schoolboy.runaway processName=com.sbramobile.schoolboy.runaway
+      launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+      app=ProcessRecord{ff75231 3653:com.sbramobile.schoolboy.runaway/u0a209}
+      Intent { flg=0x10000000 cmp=com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity }
+      rootOfTask=true task=Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway}
+      taskAffinity=10209:com.sbramobile.schoolboy.runaway
+      mActivityComponent=com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity
+      baseDir=/data/app/~~tpJRNtcGzPwQa13O7Z7kaw==/com.sbramobile.schoolboy.runaway-YOGtx58ISg0d560ILOtlcQ==/base.apk
+      dataDir=/data/user/0/com.sbramobile.schoolboy.runaway
+      stateNotNeeded=false componentSpecified=true mActivityType=standard
+      compat={420dpi} theme=0x7f0e000c
+      mLastReportedConfigurations:
+--
+      occludesParent=true noDisplay=false immersive=false launchMode=2
+      mActivityType=standard
+      mImeInsetsFrozenUntilStartInput=false
+      windows=[Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}]
+      windowType=2
+      mOccludesParent=true
+      overrideOrientation=SCREEN_ORIENTATION_LANDSCAPE
+--
+      isSleeping=false
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+
+  ResumedActivity: ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+
+ActivityTaskSupervisor state:
+  topDisplayFocusedRootTask=Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway}
+  Display: mDisplayId=0 (organized)
+    init=1080x2400 420dpi mMinSizeOfResizeableTaskDp=220 cur=2400x1080 app=2400x1080 rng=1080x1080-2400x2400
+    deferred=false mLayoutNeeded=false
+  mLastOrientationSource=WindowedMagnification:0:31@267387748
+  deepestLastOrientationSource=ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw411dp w914dp h411dp 420dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2400, 1080) mAppBounds=Rect(0, 0 - 2400, 1080) mMaxBounds=Rect(0, 0 - 2400, 1080) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.3 s.79 fontWeightAdjustment=0}
+  mLayoutSeq=128
+  mCurrentFocus=Window{e2b51f0 u0 ImmersiveModeConfirmation}
+  mFocusedApp=ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+
+  mHoldScreenWindow=null
+  mObscuringWindow=null
+--
+  Task display areas in top down Z order:
+    TaskDisplayArea DefaultTaskDisplayArea
+      overrideConfig={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
+      mPreferredTopFocusableRootTask=Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway}
+      mLastFocusedRootTask=Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway}
+      Application tokens in top down Z order:
+      * Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        bounds=[0,0][2400,1080]
+        * ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}
+      * Task{c9fa282 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        bounds=[0,0][2400,1080]
+        * Task{2ad5392 #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=2}
+--
+    mRightGestureHost=Window{50d789b u0 Taskbar}
+    mBottomGestureHost=Window{50d789b u0 Taskbar}
+    mFocusedWindow=Window{e2b51f0 u0 ImmersiveModeConfirmation}
+    mTopFullscreenOpaqueWindowState=Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}
+    mSystemBarColorApps={ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8}}
+    mLastStatusBarAppearanceRegions=
+      AppearanceRegion{ bounds=[0,0][2400,1080]}
+    mLastLetterboxDetails=
+    mStatusBarBackgroundWindows=
+      Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}
+    mTopIsFullscreen=true
+    mImeInsetsConsumed=false
+    mForceShowNavigationBarEnabled=false mAllowLockscreenWhenOn=false
+--
 
     RotationHistory
-      12-30 15:53:35.527 ROTATION_0 to ROTATION_90
-        source=ActivityRecord{e183736 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8} SCREEN_ORIENTATION_USER_LANDSCAPE
+      12-30 16:01:33.301 ROTATION_0 to ROTATION_90
+        source=ActivityRecord{d7ae82 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8} SCREEN_ORIENTATION_USER_LANDSCAPE
         mode=USER_ROTATION_FREE user=ROTATION_0 sensor=ROTATION_0
        halfFoldSavedRotation=-1 mInHalfFoldTransition=false mFoldState=FOLDED
       DisplayRotationCompatPolicy{ isTreatmentEnabledForDisplay=false }
+--
+    Control map:
+      Window{e2b51f0 u0 ImmersiveModeConfirmation}:
+        InsetsSourceControl: {3 mType=ime mSurfacePosition=Point(120, 2274) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0}}
+      Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}:
+        InsetsSourceControl: {c18c0001 mType=navigationBars initiallyVisible mSurfacePosition=Point(0, 1017) mInsetsHint=Insets{left=0, top=0, right=0, bottom=63}}
+        InsetsSourceControl: {3b050000 mType=statusBars initiallyVisible mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=63, right=0, bottom=0}}
+    InsetsSourceProviders:
+--
+        mIsLeashReadyForDispatching=true mHasPendingPosition=false
+        mWindowContainer=Window{8ab6884 u0 StatusBar}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=8ab6884 StatusBar)/@0x169fd33 - animation-leash of insets_animation)/@0xd79938
+        mControlTarget=Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}
+      ImeInsetsSourceProvider
+        mSource=InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags= sideHint=NONE boundingRects=null
+        mSourceFrame=Rect(120, 2274 - 960, 2400)
+--
+        mIsLeashReadyForDispatching=true mHasPendingPosition=false
+        mWindowContainer=Window{50d789b u0 Taskbar}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=50d789b Taskbar)/@0xc01e24c - animation-leash of insets_animation)/@0xa298a52
+        mControlTarget=Window{aedb88f u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity}
+  InsetsPolicy
+    status: WINDOW_STATE_HIDDEN
+    nav: WINDOW_STATE_HIDDEN
+--
+        (fullscreen) Task{5c56f9d #2 type=undefined}
+        (multi-window) Task{f29f7d3 #3 type=undefined}
+        (multi-window) Task{4adaa09 #4 type=undefined}
+        (fullscreen) Task{dee06fc #8 type=standard A=10209:com.sbramobile.schoolboy.runaway}
+
+  VisibleActivityProcess:[ ProcessRecord{ff75231 3653:com.sbramobile.schoolboy.runaway/u0a209}]
+  NumNonAppVisibleWindowUidMap:[ 10181:3 10179:1 1000:1]
