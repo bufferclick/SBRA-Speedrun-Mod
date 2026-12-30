@@ -1,7 +1,7 @@
 
     RotationHistory
-      12-30 15:44:37.815 ROTATION_0 to ROTATION_90
-        source=ActivityRecord{2738e7c u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8} SCREEN_ORIENTATION_USER_LANDSCAPE
+      12-30 15:53:35.527 ROTATION_0 to ROTATION_90
+        source=ActivityRecord{e183736 u0 com.sbramobile.schoolboy.runaway/com.unity3d.player.UnityPlayerActivity t8} SCREEN_ORIENTATION_USER_LANDSCAPE
         mode=USER_ROTATION_FREE user=ROTATION_0 sensor=ROTATION_0
        halfFoldSavedRotation=-1 mInHalfFoldTransition=false mFoldState=FOLDED
       DisplayRotationCompatPolicy{ isTreatmentEnabledForDisplay=false }

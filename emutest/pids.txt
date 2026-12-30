@@ -4,3 +4,6 @@ final pid=NONE
 right-after-launch pid=3822
 after90 pid=NONE
 final pid=NONE
+right-after-launch pid=3517
+after90 pid=NONE
+final pid=NONE
