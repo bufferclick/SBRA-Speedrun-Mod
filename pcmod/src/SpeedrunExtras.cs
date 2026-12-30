@@ -42,7 +42,7 @@ namespace SbraSpeedrunExtras
     {
         public const string PluginGuid = "sbra.speedrun.extras";
         public const string PluginName = "SBRA Speedrun Extras";
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "1.2.0";
 
         /// <summary>GUID of the "Schoolboy Speedrun Tool" mod menu.</summary>
         public const string ModGuid = "schoolboy.practice.speedrun.tools";
@@ -92,6 +92,18 @@ namespace SbraSpeedrunExtras
         private float _nextPreloadAttempt;
         private float _restartIssuedAt = -100f;
         private string _restartTargetScene;
+
+        // where the time of one restart goes, measured in seconds after the key press
+        private float _phaseActivated = -1f;
+        private float _phaseStart = -1f;
+        private float _phaseStartGame = -1f;
+        private float _phasePlayable = -1f;
+        private bool _usedPreload;
+        private bool _timingHooked;
+        private float _nextPlayableCheck;
+        private string _preloadReason;
+        private bool _preloadReadyLogged;
+        private float _preloadStagedAt;
 
         // mod-menu widgets, resolved by reflection
         private MethodInfo _beginCard;
@@ -157,6 +169,7 @@ namespace SbraSpeedrunExtras
         private void Update()
         {
             try { MaintainPreload(); } catch (Exception e) { LogProblem("preload", e); }
+            try { PollPlayablePhase(); } catch (Exception e) { LogProblem("restart timing", e); }
 
             if (IsComplete) return;
             if (Time.realtimeSinceStartup < _nextAttempt) return;
@@ -164,23 +177,123 @@ namespace SbraSpeedrunExtras
             TryHookEverything();
         }
 
+        /// <summary>
+        /// Tells us whether Unity really parks the background load at 90% while the same scene
+        /// is still being played - the whole instant-restart idea depends on it.
+        /// </summary>
+        private void ReportPreloadProgress()
+        {
+            if (_preloadReadyLogged) return;
+            AsyncOperation op = _preload;
+            if (op == null) return;
+            float progress = op.progress;
+            float waiting = Time.realtimeSinceStartup - _preloadStagedAt;
+            if (progress >= 0.9f || op.isDone)
+            {
+                _preloadReadyLogged = true;
+                Logger.LogInfo("Level preload ready at " + (progress * 100f).ToString("0") + "% after " +
+                               waiting.ToString("0.0") + " s - the next restart only has to activate it.");
+                return;
+            }
+            if (waiting > 15f)
+            {
+                _preloadReadyLogged = true;
+                _preloadReason = "the background load stalled at " + (progress * 100f).ToString("0") + "%";
+                Logger.LogWarning("Level preload stalled at " + (progress * 100f).ToString("0") +
+                                  "% after " + waiting.ToString("0.0") + " s. Unity is not finishing a " +
+                                  "background load of the scene that is currently playing, so restarts " +
+                                  "will keep loading the level on key press. Set " +
+                                  "'Preload level in background = false' to stop the extra work.");
+            }
+        }
+
         private void OnActiveSceneChanged(UnityEngine.SceneManagement.Scene from,
                                           UnityEngine.SceneManagement.Scene to)
         {
             _levelEnteredAt = Time.realtimeSinceStartup;
 
-            if (_restartIssuedAt > 0f)
+            if (_restartIssuedAt > 0f && _phaseActivated < 0f &&
+                (string.IsNullOrEmpty(_restartTargetScene) ||
+                 string.Equals(to.name, _restartTargetScene, StringComparison.OrdinalIgnoreCase)))
             {
-                float took = Time.realtimeSinceStartup - _restartIssuedAt;
-                _restartIssuedAt = -100f;
-                if (string.IsNullOrEmpty(_restartTargetScene) ||
-                    string.Equals(to.name, _restartTargetScene, StringComparison.OrdinalIgnoreCase))
-                {
-                    Logger.LogInfo("Instant restart: '" + to.name + "' became the active scene " +
-                                   took.ToString("0.00") + " s after the key was pressed.");
-                }
+                _phaseActivated = SinceIssue();
                 _restartTargetScene = null;
             }
+        }
+
+        private float SinceIssue()
+        {
+            if (_restartIssuedAt <= 0f) return -1f;
+            return Time.realtimeSinceStartup - _restartIssuedAt;
+        }
+
+        internal void NoteGameManagerStartPhase()
+        {
+            float t = SinceIssue();
+            if (t >= 0f && _phaseStart < 0f) _phaseStart = t;
+        }
+
+        internal void NoteStartGamePhase()
+        {
+            float t = SinceIssue();
+            if (t >= 0f && _phaseStartGame < 0f) _phaseStartGame = t;
+        }
+
+        /// <summary>
+        /// Finishes the measurement once the game says the run has started, so the log shows
+        /// how the time of one restart is split between Unity building the level and the game's
+        /// own start sequence.
+        /// </summary>
+        private void PollPlayablePhase()
+        {
+            if (_restartIssuedAt <= 0f || _phasePlayable >= 0f) return;
+            float now = SinceIssue();
+            if (now > 25f)
+            {
+                _restartIssuedAt = -100f;
+                ReportRestartTiming("no 'game started' signal within 25 s");
+                return;
+            }
+            if (now < _nextPlayableCheck) return;
+            _nextPlayableCheck = now + 0.1f;
+
+            object manager = FindGameManager();
+            if (manager == null) return;
+            try
+            {
+                FieldInfo flag = AccessTools.Field(manager.GetType(), "isGameStarted");
+                if (flag == null) return;
+                if (!(flag.GetValue(manager) is bool) || !(bool)flag.GetValue(manager)) return;
+            }
+            catch (Exception e)
+            {
+                LogProblem("isGameStarted", e);
+                return;
+            }
+            _phasePlayable = SinceIssue();
+            _restartIssuedAt = -100f;
+            ReportRestartTiming(null);
+        }
+
+        private void ReportRestartTiming(string problem)
+        {
+            Logger.LogInfo("Restart timing: " +
+                           "scene activated in " + Num(_phaseActivated) + ", " +
+                           "GameManager.Start at " + Num(_phaseStart) + ", " +
+                           "StartGame at " + Num(_phaseStartGame) + ", " +
+                           "playable at " + Num(_phasePlayable) + " s after the key (" +
+                           (_usedPreload ? "switched to the preloaded scene" : "full scene load") + ")" +
+                           (problem == null ? "." : " - " + problem + "."));
+            if (_phaseActivated >= 0.6f)
+            {
+                Logger.LogInfo("Restart timing: most of the wait was Unity building the level scene " +
+                               "itself, before any mod code runs.");
+            }
+        }
+
+        private static string Num(float seconds)
+        {
+            return seconds < 0f ? "n/a" : seconds.ToString("0.00");
         }
 
         /// <summary>
@@ -194,6 +307,7 @@ namespace SbraSpeedrunExtras
             {
                 _preload = null;
                 _preloadedScene = null;
+                _preloadReason = "preloading is switched off in the config";
                 return;
             }
 
@@ -207,10 +321,15 @@ namespace SbraSpeedrunExtras
                 // sitting in a menu or in another level: nothing worth staging
                 _preload = null;
                 _preloadedScene = null;
+                _preloadReason = "the active scene is '" + current + "', not the restart target";
                 return;
             }
 
-            if (_preload != null && _preloadedScene == target) return;   // already staged
+            if (_preload != null && _preloadedScene == target)
+            {
+                ReportPreloadProgress();
+                return;                                             // already staged
+            }
             if (Time.realtimeSinceStartup - _levelEnteredAt < 2f) return; // let the level settle
             if (_restartIssuedAt > 0f) return;
             if (Time.realtimeSinceStartup < _nextPreloadAttempt) return;  // backed off
@@ -222,8 +341,11 @@ namespace SbraSpeedrunExtras
                 op.allowSceneActivation = false;
                 _preload = op;
                 _preloadedScene = target;
-                Logger.LogInfo("Level '" + target + "' is preloaded in the background; restarts " +
-                               "now switch into it instead of loading it.");
+                _preloadReason = "staged for '" + target + "'";
+                _preloadReadyLogged = false;
+                _preloadStagedAt = Time.realtimeSinceStartup;
+                LogOnce("preload-staged", "Level '" + target + "' is preloaded in the background; " +
+                        "restarts now switch into it instead of loading it.");
             }
             catch (Exception e)
             {
@@ -232,7 +354,9 @@ namespace SbraSpeedrunExtras
                 _preload = null;
                 _preloadedScene = null;
                 _nextPreloadAttempt = Time.realtimeSinceStartup + 60f;
-                LogProblem("level preload", e);
+                _preloadReason = "Unity refused the background load (" + e.Message + ")";
+                LogOnce("preload-refused", "Restart note: the level could not be preloaded in the " +
+                        "background - " + e.Message + ". Restarts will load the level on key press.");
             }
         }
 
@@ -277,13 +401,31 @@ namespace SbraSpeedrunExtras
                 // mod menu is the single source of truth.
                 _legacyHooked = AddPrefix(LegacyViewBobTypeName, "Update", "AlwaysFalse");
             }
+            if (!_timingHooked)
+            {
+                // Read-only postfixes used to measure the restart. Deliberately not part of
+                // IsComplete: the plugin works fine without them.
+                bool a = AddPostfix(GameManagerTypeName, "Start", "RestartTimingPostfix");
+                bool b = AddPostfix(GameManagerTypeName, "StartGame", "StartGameTimingPostfix");
+                _timingHooked = a && b;
+            }
             if (IsComplete)
             {
                 try { AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad; } catch { }
             }
         }
 
+        private bool AddPostfix(string typeName, string methodName, string patchName)
+        {
+            return AddHook(typeName, methodName, patchName, false);
+        }
+
         private bool AddPrefix(string typeName, string methodName, string patchName)
+        {
+            return AddHook(typeName, methodName, patchName, true);
+        }
+
+        private bool AddHook(string typeName, string methodName, string patchName, bool asPrefix)
         {
             try
             {
@@ -298,7 +440,9 @@ namespace SbraSpeedrunExtras
                 }
                 MethodInfo patch = AccessTools.DeclaredMethod(typeof(Hooks), patchName);
                 if (patch == null) return false;
-                _harmony.Patch(target, prefix: new HarmonyMethod(patch));
+                HarmonyMethod handle = new HarmonyMethod(patch);
+                if (asPrefix) _harmony.Patch(target, prefix: handle);
+                else _harmony.Patch(target, postfix: handle);
                 Logger.LogInfo("Hooked " + typeName + "." + methodName + " (" + patchName + ").");
                 return true;
             }
@@ -678,6 +822,11 @@ namespace SbraSpeedrunExtras
 
                 _restartIssuedAt = Time.realtimeSinceStartup;
                 _restartTargetScene = scene;
+                _phaseActivated = -1f;
+                _phaseStart = -1f;
+                _phaseStartGame = -1f;
+                _phasePlayable = -1f;
+                _nextPlayableCheck = 0f;
 
                 AsyncOperation staged = _preload;
                 _preload = null;
@@ -690,10 +839,11 @@ namespace SbraSpeedrunExtras
                     try
                     {
                         staged.allowSceneActivation = true;
+                        _usedPreload = true;
                         _lastRestartAt = Time.unscaledTime;
-                        Logger.LogInfo("Instant restart: switched to the preloaded '" + scene +
-                                       "' (" + (staged.progress * 100f).ToString("0") + "% loaded, " +
-                                       "no loading screen, no menu, no intro).");
+                        Logger.LogInfo("Instant restart: switched to the preloaded '" + scene + "' at " +
+                                       (staged.progress * 100f).ToString("0") + "% of its load " +
+                                       "(no loading screen, no menu, no intro).");
                         return true;
                     }
                     catch (Exception e)
@@ -702,10 +852,12 @@ namespace SbraSpeedrunExtras
                     }
                 }
 
+                _usedPreload = false;
                 SceneManager.LoadScene(scene);
                 _lastRestartAt = Time.unscaledTime;
                 Logger.LogInfo("Instant restart: loaded '" + scene + "' directly " +
-                               "(no loading screen, no menu, no intro).");
+                               "(no loading screen, no menu, no intro). Reason no preloaded copy " +
+                               "was used: " + (_preloadReason ?? "none staged") + ".");
                 return true;
             }
             catch (Exception e)
@@ -884,6 +1036,11 @@ namespace SbraSpeedrunExtras
             return false;
         }
 
+        private void LogOnce(string key, string message)
+        {
+            if (_loggedProblems.Add(key)) Logger.LogInfo(message);
+        }
+
         private void LogProblem(string what, Exception e)
         {
             if (_loggedProblems.Add(what))
@@ -968,6 +1125,22 @@ namespace SbraSpeedrunExtras
                 var p = Instance;
                 if (p == null) return;
                 p.ApplyHeadBob(__instance, p.DisableViewBobbing.Value);
+            }
+
+            /// <summary>Postfix on GameManager.Start, for the restart timing log.</summary>
+            public static void RestartTimingPostfix()
+            {
+                var p = Instance;
+                if (p == null) return;
+                try { p.NoteGameManagerStartPhase(); } catch { }
+            }
+
+            /// <summary>Postfix on GameManager.StartGame, for the restart timing log.</summary>
+            public static void StartGameTimingPostfix()
+            {
+                var p = Instance;
+                if (p == null) return;
+                try { p.NoteStartGamePhase(); } catch { }
             }
 
             /// <summary>Prefix that switches a method off (used for the legacy plugin).</summary>

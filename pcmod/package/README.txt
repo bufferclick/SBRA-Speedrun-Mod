@@ -1,6 +1,6 @@
 # SBRA Speedrun Extras
 
-**Version:** 1.0.0 (mod pack v3.1.0)
+**Version:** 1.2.0 (mod pack v3.1.2)
 **Game:** SchoolBoy Runaway, Windows x64 (Unity 2022.3 + BepInEx 5.4.23)
 **Works together with:** Schoolboy Speedrun Tool by ybivaett (`BepInEx/plugins/SchoolBoyMod.dll`)
 **Installs as:** `BepInEx/plugins/SBRA.SpeedrunExtras.dll`
@@ -54,6 +54,16 @@ does that work *while you are running*: a couple of seconds after a run starts i
 second copy of the level in the background and parks it at 90%, and your restart key just
 opens the gate on it. That is why the restart no longer stalls. It costs some extra RAM;
 `Preload level in background = false` in the config goes back to loading on key press.
+
+Every restart also logs where the seconds went, so a slow restart can be told apart from a
+slow level load:
+
+    [Info] Restart timing: scene activated in 2.11 s, GameManager.Start at 2.19 s,
+           StartGame at 2.20 s, playable at 2.72 s after the key (full scene load). ...
+    [Info] Level preload ready at 90% after 1.8 s - the next restart only has to activate it.
+
+That pipeline runs inside Unity's own scene loader, below any managed code, so a rewrite of
+this plugin in another language cannot make it faster - only skipping the level load can.
 
 `GameManager.Start()` sees `needSkipMenu` and calls `StartGame()` itself one frame later,
 so you are back in control as soon as the level is ready. There is no loading bar, no
