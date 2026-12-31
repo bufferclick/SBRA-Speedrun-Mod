@@ -525,6 +525,11 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
 
     private void pollOnce() {
         int st = nState();
+        long nowMs = SystemClock.elapsedRealtime();
+        if (!bridgeReady && nowMs - lastReadyProbeMs > 1000) {
+            lastReadyProbeMs = nowMs;
+            bridgeReady = nIsReady();
+        }
         boolean menuMain = (st & BIT_MENU_MAIN) != 0;
         boolean pause = (st & BIT_PAUSE) != 0;
         boolean started = (st & BIT_STARTED) != 0;
