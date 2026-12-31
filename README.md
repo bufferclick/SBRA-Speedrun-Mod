@@ -44,7 +44,27 @@ your configs, presets and records are untouched.
 | `pcmod/package/` | `README.txt` + `INSTALL.txt` shipped inside the zip |
 | `pcmod/dist/` | built DLL, committed by CI |
 | `.github/workflows/build-pc-extras.yml` | builds, verifies, packages the overlay zip and publishes the release |
+| `mobilemod/` | Android overlay (Java views + `native/mod.cpp` IL2CPP bridge) and the APK pipeline |
+| `SBRAmobile/` | the game APKs the mobile build starts from (base APK in git, splits in LFS) |
+| `.github/workflows/build-sbramobile-mod.yml` | builds the mobile APK **and** verifies the menu on an emulator |
 | `releases/` | release notes |
 
 Rebuild: push a change under `pcmod/**` (or run *Build and publish PC mod (SpeedrunExtras)*
 from the Actions tab) — CI compiles the DLL and republishes the release asset.
+
+## Android — the same menu on mobile
+
+Latest release: **[SBRA Mobile Mod v6](https://github.com/bufferclick/SBRA-Speedrun-Mod/releases/tag/sbramobile-mod-v6)**
+
+* The mod entry is a **black circle with a white outline reading `SRC`**. Drag it anywhere; the
+  position is remembered. It appears **only in the main menu and the pause menu** — never during
+  gameplay, and the panel closes itself if a run starts.
+* Tapping it opens the **PC menu scaled down**: black panel, white hairline, title + version
+  header, tab strip **Run · Controls · Presets · Practice · Settings**, cards, square checkboxes,
+  the same preset JSON format as PC, and second-tap confirmation on destructive actions.
+* Instant restart, practice auto-restart, view-bobbing off, 240 fps unlock, ads off.
+* Install `SBRA-Speedrun-Mod-Mobile-v6.apk` (bundle id `com.sbramobile.schoolboy.runaway`, so it
+  sits next to the stock game). `sbra-ui-preview.apk` is the same menu with no game attached.
+* Rebuild + proof: push a change under `mobilemod/**` — CI builds both APKs, boots an emulator,
+  taps the overlay using the coordinates it logs to logcat, and attaches screenshots plus a
+  screen recording (`menu-tour.mp4`) to the release and to `emutest/`.

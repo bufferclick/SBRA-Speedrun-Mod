@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifest for the UI-preview APK: the mobile speedrun menu with no game
+  attached, so CI can screenshot / screen-record it on a plain x86_64 emulator.
+  Never shipped to players as "the mod" — the game build comes from
+  build-sbramobile-mod.yml's main steps.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.sbramod.preview"
+    android:versionCode="6"
+    android:versionName="3.3.0-mobile-b6">
+
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="35" />
+
+    <application
+        android:label="SBRA Menu Preview"
+        android:allowBackup="false">
+        <activity
+            android:name="com.sbramod.preview.UiPreviewActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,650 @@
+package com.sbramod;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * Mobile overlay for the Schoolboy Speedrun Tool (port of the PC mod).
+ *
+ * - A black circle button with a white outline reading "SRC". It is ONLY
+ *   visible in the main menu or the pause menu, never during gameplay, it is
+ *   draggable and its position is remembered.
+ * - Tapping it opens {@link SpeedrunMenuPanel}: the PC menu's window chrome and
+ *   tabs, scaled down to the phone screen.
+ * - While playing: on-screen timer + Restart, freely draggable.
+ *
+ * Game state comes from the native library (libsbramod.so), which reads the
+ * IL2CPP game objects. The native methods must stay declared on this class:
+ * mod.cpp exports Java_com_sbramod_ModMenu_*.
+ */
+public class ModMenu implements SpeedrunMenuPanel.Host {
+
+    private static final String TAG = "SBRA-MOD";
+
+    /** Keep in step with the PC companion plugin (pcmod/src/SpeedrunExtras.cs). */
+    private static final String MOD_VERSION = "3.3.0";
+    private static final int MOBILE_BUILD = 6;
+
+    // UI state bits returned by nativeGetUiState()
+    private static final int BIT_MENU_MAIN = 1;
+    private static final int BIT_PAUSE = 2;
+    private static final int BIT_STARTED = 4;
+    private static final int BIT_DEAD = 8;
+    private static final int BIT_ENDINGS = 16;
+
+    private static boolean nativeLoaded = false;
+    private static boolean nativeLoadAttempted = false;
+
+    /**
+     * Load the native library lazily (first poll, ~1.5s after launch) instead
+     * of from <clinit> during Activity.onCreate. Loading there raced Unity's
+     * own native/IL2CPP startup and could kill the process before the menu.
+     */
+    private static void ensureNativeLoaded() {
+        if (nativeLoaded || nativeLoadAttempted) return;
+        nativeLoadAttempted = true;
+        try {
+            System.loadLibrary("sbramod");
+            nativeLoaded = true;
+        } catch (Throwable t) {
+            nativeLoaded = false;
+        }
+    }
+
+    private static native boolean nativeIsReady();
+    private static native int nativeGetUiState();
+    private static native boolean nativeRestart();
+    private static native boolean nativeCheckMarker();
+    private static native boolean nativeSetTargetFps(int fps);
+    private static native String nativeCapturePresetJson();
+    private static native boolean nativeApplyPreset(String selected, String customJson);
+    private static native boolean nativeSetNoBob(boolean on);
+    private static native void nativeSuppressAds();
+
+    private static boolean nIsReady() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeIsReady(); } catch (Throwable t) { return false; }
+    }
+
+    private static int nState() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return 0;
+        try { return nativeGetUiState(); } catch (Throwable t) { return 0; }
+    }
+
+    private static boolean nRestart() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeRestart(); } catch (Throwable t) { return false; }
+    }
+
+    private static boolean nCheckMarker() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeCheckMarker(); } catch (Throwable t) { return false; }
+    }
+
+    private static boolean nSetFps(int fps) {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeSetTargetFps(fps); } catch (Throwable t) { return false; }
+    }
+
+    private static String nCapture() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return null;
+        try { return nativeCapturePresetJson(); } catch (Throwable t) { return null; }
+    }
+
+    private static boolean nApplyPreset(String selected, String customJson) {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeApplyPreset(selected, customJson == null ? "" : customJson); }
+        catch (Throwable t) { return false; }
+    }
+
+    private static boolean nNoBob(boolean on) {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return false;
+        try { return nativeSetNoBob(on); } catch (Throwable t) { return false; }
+    }
+
+    private static void nSuppressAds() {
+        ensureNativeLoaded();
+        if (!nativeLoaded) return;
+        try { nativeSuppressAds(); } catch (Throwable ignored) { }
+    }
+
+    // ---------- instance ----------
+
+    private static ModMenu instance;
+
+    private final Activity activity;
+    private final SharedPreferences prefs;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private ViewGroup root;
+    private MenuCircleButton menuButton;
+    private Button restartButton;
+    private TextView timerLabel;
+    private View panelScrim;
+    private SpeedrunMenuPanel panel;
+
+    private boolean lastNoBobSent = false;
+    private long lastBobMs = 0;
+    private long lastAdsMs = 0;
+    private long lastStateLogMs = 0;
+    private boolean prevInMainMenuState = false;
+
+    private boolean panelOpen = false;
+    private boolean fpsApplied = false;
+    private boolean timerRunning = false;
+    private boolean runEnded = false;
+    private boolean prevInGame = false;
+    private boolean prevDead = false;
+    private boolean prevEndings = false;
+    private boolean menuButtonShown = false;
+    private boolean buildScheduled = false;
+    private boolean overlayBuilt = false;
+    private boolean bridgeGaveUp = false;
+    private long builtAtMs = 0;
+    private long runStartMs = 0;
+
+    private ModMenu(Activity activity) {
+        this.activity = activity;
+        this.prefs = activity.getSharedPreferences("sbramod", Context.MODE_PRIVATE);
+    }
+
+    /** Called from UnityPlayerActivity.onCreate (patched in by the build pipeline). */
+    public static void attach(Activity activity) {
+        try {
+            if (instance != null && instance.activity == activity
+                    && (instance.buildScheduled || instance.overlayBuilt)) {
+                return;
+            }
+            final ModMenu self = new ModMenu(activity);
+            instance = self;
+            self.buildScheduled = true;
+            // Delay until Unity has created its player view and IL2CPP is up.
+            // Building/loading the native bridge during onCreate raced Unity
+            // startup and crashed the game instantly on launch.
+            Runnable build = () -> {
+                self.buildScheduled = false;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                try {
+                    ensureNativeLoaded();
+                    self.buildAndShow();
+                } catch (Throwable t) {
+                    try {
+                        Toast.makeText(activity, "SBRA Mod failed to start: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) { }
+                }
+            };
+            if (activity.getWindow() != null) {
+                activity.getWindow().getDecorView().postDelayed(build, 1500);
+            } else {
+                new Handler(Looper.getMainLooper()).postDelayed(build, 1500);
+            }
+        } catch (Throwable t) {
+            // Never break the game because of the overlay.
+            try {
+                Toast.makeText(activity, "SBRA Mod failed to start: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private float dp(float v) {
+        return v * activity.getResources().getDisplayMetrics().density;
+    }
+
+    private void buildAndShow() {
+        overlayBuilt = true;
+        builtAtMs = SystemClock.elapsedRealtime();
+        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+        root = new FrameLayout(activity);
+        root.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setClickable(false);
+        decor.addView(root);
+
+        // --- in-game timer label (draggable) ---
+        timerLabel = new TextView(activity);
+        timerLabel.setText("0:00.000");
+        timerLabel.setTextColor(Color.WHITE);
+        timerLabel.setTextSize(18);
+        timerLabel.setPadding((int) dp(10), (int) dp(6), (int) dp(10), (int) dp(6));
+        timerLabel.setBackground(roundRect(0xAA000000));
+        timerLabel.setVisibility(View.GONE);
+        attachDraggable(timerLabel, "timer_pos", Gravity.TOP | Gravity.START, (int) dp(16), (int) dp(16));
+
+        // --- in-game Restart button (draggable) ---
+        restartButton = new Button(activity);
+        restartButton.setText("Restart");
+        restartButton.setAllCaps(false);
+        restartButton.setOnClickListener(v -> doRestart(false));
+        restartButton.setVisibility(View.GONE);
+        attachDraggable(restartButton, "restart_pos", Gravity.BOTTOM | Gravity.END, (int) dp(20), (int) dp(24));
+
+        // --- SRC circle: black fill, white outline, draggable, menus only ---
+        menuButton = new MenuCircleButton(activity);
+        menuButton.setLabel("SRC");
+        menuButton.setOnClickListener(v -> setPanelOpen(true));
+        menuButton.setVisibility(View.GONE);
+        attachDraggable(menuButton, "menu_pos", Gravity.TOP | Gravity.END, (int) dp(16), (int) dp(16));
+        FrameLayout.LayoutParams mlp = (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+        mlp.width = mlp.height = (int) dp(66);
+        menuButton.setLayoutParams(mlp);
+
+        // Dim the scene and swallow taps while the menu is up, like the PC window.
+        panelScrim = new View(activity);
+        panelScrim.setBackgroundColor(0x99000000);
+        panelScrim.setClickable(true);
+        panelScrim.setOnClickListener(v -> setPanelOpen(false));
+        panelScrim.setVisibility(View.GONE);
+        root.addView(panelScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        panel = new SpeedrunMenuPanel(activity, this);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                Math.min((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
+                        (int) dp(600)),
+                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.84f));
+        lp.gravity = Gravity.CENTER;
+        panel.setLayoutParams(lp);
+        panel.setVisibility(View.GONE);
+        root.addView(panel);
+
+        // position anything with saved coords once sizes are known
+        root.post(() -> {
+            applySavedPos(timerLabel, "timer_pos");
+            applySavedPos(restartButton, "restart_pos");
+            applySavedPos(menuButton, "menu_pos");
+            Log.i(TAG, "overlay built screen=" + root.getWidth() + "x" + root.getHeight()
+                    + " density=" + activity.getResources().getDisplayMetrics().density);
+        });
+
+        handler.post(pollRunnable);
+    }
+
+    private android.graphics.drawable.GradientDrawable roundRect(int argb) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(argb);
+        d.setCornerRadius(dp(10));
+        return d;
+    }
+
+    // ---------- draggable buttons ----------
+
+    private void attachDraggable(View view, String prefKey, int gravity, int marginX, int marginY) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = gravity;
+        lp.setMargins(marginX, marginY, marginX, marginY);
+        view.setLayoutParams(lp);
+        root.addView(view);
+
+        view.setOnTouchListener(new View.OnTouchListener() {
+            private float downRawX, downRawY, startX, startY;
+            private boolean dragging;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRawX = e.getRawX();
+                        downRawY = e.getRawY();
+                        startX = v.getX();
+                        startY = v.getY();
+                        dragging = false;
+                        return false; // let click handling work too
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = e.getRawX() - downRawX;
+                        float dy = e.getRawY() - downRawY;
+                        if (!dragging && Math.hypot(dx, dy) > dp(12)) {
+                            dragging = true;
+                            toTopLeft(v);
+                        }
+                        if (dragging) {
+                            float nx = clamp(startX + dx, 0, root.getWidth() - v.getWidth());
+                            float ny = clamp(startY + dy, 0, root.getHeight() - v.getHeight());
+                            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+                            p.leftMargin = (int) nx;
+                            p.topMargin = (int) ny;
+                            v.setLayoutParams(p);
+                            return true;
+                        }
+                        return false;
+                    case MotionEvent.ACTION_UP:
+                        if (dragging) {
+                            prefs.edit()
+                                    .putInt(prefKey + "_x", (int) v.getX())
+                                    .putInt(prefKey + "_y", (int) v.getY())
+                                    .apply();
+                            logButtonBounds();
+                            return true;
+                        }
+                        return false;
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
+
+    private float clamp(float v, float min, float max) {
+        return v < min ? min : (v > max ? max : v);
+    }
+
+    private void toTopLeft(View v) {
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (p.gravity != (Gravity.TOP | Gravity.LEFT)) {
+            p.gravity = Gravity.TOP | Gravity.LEFT;
+            p.leftMargin = (int) v.getX();
+            p.topMargin = (int) v.getY();
+            p.rightMargin = 0;
+            p.bottomMargin = 0;
+            v.setLayoutParams(p);
+        }
+    }
+
+    private void applySavedPos(View v, String prefKey) {
+        int x = prefs.getInt(prefKey + "_x", -1);
+        int y = prefs.getInt(prefKey + "_y", -1);
+        if (x < 0 || y < 0) return;
+        toTopLeft(v);
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+        p.leftMargin = x;
+        p.topMargin = y;
+        v.setLayoutParams(p);
+    }
+
+    /** Log the SRC button centre in raw pixels so CI can tap it blind. */
+    private void logButtonBounds() {
+        if (menuButton == null || menuButton.getVisibility() != View.VISIBLE) return;
+        int[] loc = new int[2];
+        menuButton.getLocationOnScreen(loc);
+        Log.i(TAG, "tap menu_button " + (loc[0] + menuButton.getWidth() / 2)
+                + " " + (loc[1] + menuButton.getHeight() / 2));
+    }
+
+    private void setPanelOpen(boolean open) {
+        if (panel == null) return;
+        panelOpen = open;
+        panel.setVisibility(open ? View.VISIBLE : View.GONE);
+        panelScrim.setVisibility(open ? View.VISIBLE : View.GONE);
+        // The circle is always hidden here; the poll brings it back only while
+        // the player is in the main menu or the pause menu, never in a run.
+        menuButton.setVisibility(View.GONE);
+        menuButtonShown = true;
+        Log.i(TAG, "panel " + (open ? "open tab=" + panel.tabName() : "closed"));
+        if (open) {
+            refreshStatus();
+            panel.post(() -> panel.logTaps());
+        }
+    }
+
+    // ---------- actions ----------
+
+    private void doRestart(boolean fromPractice) {
+        timerRunning = false;
+        runEnded = false;
+        if (nRestart()) {
+            Toast.makeText(activity, fromPractice ? "Practice: restarting…" : "Restarting…", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(activity, "Restart unavailable right now", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void refreshStatus() {
+        if (panel != null) panel.refresh();
+    }
+
+    // ---------- SpeedrunMenuPanel.Host ----------
+
+    @Override
+    public SharedPreferences prefs() {
+        return prefs;
+    }
+
+    @Override
+    public void restart(boolean fromPractice) {
+        doRestart(fromPractice);
+    }
+
+    @Override
+    public String capturePresetJson() {
+        return nCapture();
+    }
+
+    @Override
+    public void presetChanged(String selected, String customJson) {
+        nApplyPreset(selected, customJson);
+    }
+
+    @Override
+    public String statusLine() {
+        long shownMs = timerRunning ? (SystemClock.elapsedRealtime() - runStartMs)
+                : prefs.getLong("last_ms", -1);
+        String timeText = shownMs >= 0 ? formatTime(shownMs) : "0:00.000";
+        long best = prefs.getLong("best_ms", -1);
+        long last = prefs.getLong("last_ms", -1);
+        return "Time: " + timeText
+                + "   Best: " + (best >= 0 ? formatTime(best) : "—")
+                + "   Last: " + (last >= 0 ? formatTime(last) : "—");
+    }
+
+    @Override
+    public String versionLine() {
+        return "v" + MOD_VERSION + " · mobile b" + MOBILE_BUILD
+                + " · " + (nativeLoaded ? (nIsReady() ? "bridge ok" : "bridge waiting") : "no native bridge");
+    }
+
+    @Override
+    public void resetLayout() {
+        prefs.edit()
+                .remove("menu_pos_x").remove("menu_pos_y")
+                .remove("timer_pos_x").remove("timer_pos_y")
+                .remove("restart_pos_x").remove("restart_pos_y")
+                .apply();
+        if (menuButton != null) {
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) menuButton.getLayoutParams();
+            p.gravity = Gravity.TOP | Gravity.END;
+            p.leftMargin = p.rightMargin = (int) dp(16);
+            p.topMargin = p.bottomMargin = (int) dp(16);
+            menuButton.setLayoutParams(p);
+        }
+        if (timerLabel != null) {
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) timerLabel.getLayoutParams();
+            p.gravity = Gravity.TOP | Gravity.START;
+            p.leftMargin = p.rightMargin = (int) dp(16);
+            p.topMargin = p.bottomMargin = (int) dp(16);
+            timerLabel.setLayoutParams(p);
+        }
+        if (restartButton != null) {
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) restartButton.getLayoutParams();
+            p.gravity = Gravity.BOTTOM | Gravity.END;
+            p.leftMargin = p.rightMargin = (int) dp(20);
+            p.topMargin = p.bottomMargin = (int) dp(24);
+            restartButton.setLayoutParams(p);
+        }
+    }
+
+    @Override
+    public void toast(String text) {
+        if (text == null || text.length() == 0) return;
+        try {
+            Toast.makeText(activity, text, Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) { }
+    }
+
+    @Override
+    public void closePanel() {
+        setPanelOpen(false);
+    }
+
+    // ---------- polling ----------
+
+    private final Runnable pollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                pollOnce();
+            } catch (Throwable ignored) {
+            }
+            handler.postDelayed(this, 200);
+        }
+    };
+
+    private void pollOnce() {
+        int st = nState();
+        boolean menuMain = (st & BIT_MENU_MAIN) != 0;
+        boolean pause = (st & BIT_PAUSE) != 0;
+        boolean started = (st & BIT_STARTED) != 0;
+        boolean dead = (st & BIT_DEAD) != 0;
+        boolean endings = (st & BIT_ENDINGS) != 0;
+
+        boolean inMainMenu = menuMain && !started;
+        boolean inGame = started && !menuMain && !pause && !endings && !dead;
+
+        // The SRC circle belongs to the menus only: main menu or pause menu.
+        // (Before the bridge answers we cannot tell, so it stays hidden — the
+        // panel is reachable as soon as the state is known.)
+        // Safety net: if the IL2CPP bridge never answers (odd device, blocked
+        // hook), still give the player the button instead of an invisible mod.
+        if (!bridgeGaveUp && SystemClock.elapsedRealtime() - builtAtMs > 20000) {
+            bridgeGaveUp = !nIsReady();
+            if (bridgeGaveUp) {
+                Log.i(TAG, "bridge silent after 20s — showing the SRC button regardless of state");
+            }
+        }
+        boolean showMenuButton = !panelOpen
+                && prefs.getBoolean("menu_button", true)
+                && (inMainMenu || pause || bridgeGaveUp)
+                && !inGame;
+        if (showMenuButton != menuButtonShown) {
+            menuButtonShown = showMenuButton;
+            menuButton.setVisibility(showMenuButton ? View.VISIBLE : View.GONE);
+            if (showMenuButton) logButtonBounds();
+            Log.i(TAG, "menu_button " + (showMenuButton ? "shown" : "hidden")
+                    + " (menu=" + inMainMenu + " pause=" + pause + " ingame=" + inGame + ")");
+        }
+
+        // Never let the panel hang over gameplay.
+        if (panelOpen && inGame) setPanelOpen(false);
+
+        boolean showIngame = !panelOpen && inGame && prefs.getBoolean("ingame_buttons", true);
+        restartButton.setVisibility(showIngame ? View.VISIBLE : View.GONE);
+
+        boolean showTimer = showIngame && prefs.getBoolean("timer_enabled", true);
+        timerLabel.setVisibility(showTimer ? View.VISIBLE : View.GONE);
+
+        // View-bobbing toggle (native zeroes HeadBob amplitudes; resend ~1Hz
+        // so freshly loaded scenes get zeroed too, restore once when turned off).
+        boolean noBob = prefs.getBoolean("no_bob", false);
+        long nowMs = SystemClock.elapsedRealtime();
+        if (noBob && nowMs - lastBobMs > 1000) {
+            if (nNoBob(true)) { lastBobMs = nowMs; lastNoBobSent = true; }
+        }
+        if (!noBob && lastNoBobSent) {
+            nNoBob(false);
+            lastNoBobSent = false;
+        }
+
+        // Ads suppression (house promo / interstitial / banner) ~1Hz.
+        if (prefs.getBoolean("no_ads", true) && nowMs - lastAdsMs > 1000) {
+            nSuppressAds();
+            lastAdsMs = nowMs;
+        }
+
+        // Apply the selected item preset on fresh-scene edges (native applies
+        // once per scene: main-menu appearance or run start).
+        if ((inMainMenu && !prevInMainMenuState) || (inGame && !prevInGame)) {
+            nApplyPreset(prefs.getString("selected_preset", "VarA"), currentCustomJson());
+        }
+
+        // FPS unlock once native side is ready.
+        if (!fpsApplied && prefs.getBoolean("fps240", true) && nIsReady()) {
+            if (nSetFps(240)) fpsApplied = true;
+        }
+
+        // Timer start/stop + PB.
+        if (inGame && !prevInGame && !timerRunning && !runEnded) {
+            timerRunning = true;
+            runStartMs = SystemClock.elapsedRealtime();
+        }
+        if (endings && timerRunning) {
+            long ms = SystemClock.elapsedRealtime() - runStartMs;
+            timerRunning = false;
+            runEnded = true;
+            long best = prefs.getLong("best_ms", Long.MAX_VALUE);
+            prefs.edit()
+                    .putLong("last_ms", ms)
+                    .putLong("best_ms", Math.min(best, ms))
+                    .apply();
+        }
+        if (inMainMenu) {
+            runEnded = false;
+            timerRunning = false;
+        }
+        prevInGame = inGame;
+        prevInMainMenuState = inMainMenu;
+
+        boolean practice = prefs.getBoolean("practice", false);
+        // Practice: auto instant-restart on catch/death.
+        if (practice && dead && !prevDead && (started || prevInGame)) {
+            doRestart(true);
+        }
+        // Optionally chain straight into the next attempt after finishing.
+        if (practice && prefs.getBoolean("practice_auto_next", false)
+                && endings && !prevEndings && !timerRunning) {
+            doRestart(true);
+        }
+        prevDead = dead;
+        prevEndings = endings;
+
+        // Timer texts.
+        long shownMs = timerRunning ? (SystemClock.elapsedRealtime() - runStartMs)
+                : prefs.getLong("last_ms", -1);
+        timerLabel.setText(shownMs >= 0 ? formatTime(shownMs) : "0:00.000");
+
+        if (panelOpen) refreshStatus();
+
+        if (nowMs - lastStateLogMs > 5000) {
+            lastStateLogMs = nowMs;
+            Log.i(TAG, "state bits=" + st + " menu=" + inMainMenu + " pause=" + pause
+                    + " ingame=" + inGame + " dead=" + dead + " endings=" + endings
+                    + " bridge=" + (nativeLoaded ? (nIsReady() ? "ok" : "waiting") : "none")
+                    + " marker=" + (nativeLoaded && nCheckMarker()));
+        }
+    }
+
+    private String currentCustomJson() {
+        String sel = prefs.getString("selected_preset", "VarA");
+        if (sel != null && sel.startsWith("custom:")) {
+            return prefs.getString("custom_preset_" + sel.substring("custom:".length()), "");
+        }
+        return "";
+    }
+
+    static String formatTime(long ms) {
+        long minutes = ms / 60000;
+        long seconds = (ms / 1000) % 60;
+        long millis = ms % 1000;
+        return String.format("%d:%02d.%03d", minutes, seconds, millis);
+    }
+}

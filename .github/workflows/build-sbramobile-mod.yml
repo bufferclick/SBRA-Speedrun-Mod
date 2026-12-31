@@ -1,0 +1,457 @@
+name: Build SBRA Mobile Mod APK
+
+# Two jobs:
+#   build   — merges the game splits, patches UnityPlayerActivity, injects the
+#             overlay dex + libsbramod.so, re-signs, and publishes the release
+#             (APKs first, so a slow emulator can never cost you the download).
+#   verify  — boots an Android emulator and proves the menu: the standalone
+#             UI-preview APK gives reliable screenshots of every tab plus a
+#             screen-recorded tab tour, and the real game APK is driven from the
+#             coordinates the overlay logs to logcat. Evidence is uploaded as an
+#             artifact, attached to the release and copied into emutest/.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/2a5204c8-sbra-speedrun-mod
+      - arena/bad601c8-sbra-speedrun-mod
+    paths:
+      - 'SBRAmobile/**'
+      - 'mobilemod/**'
+      - '.github/workflows/build-sbramobile-mod.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-sbramobile-mod
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout (with LFS splits)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Inspect mobile APKs
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/inspect_apks.py SBRAmobile inspect.txt 2>&1 | tee -a build.log
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 ndk;26.1.10909125'
+
+      - name: Install smali tools
+        run: |
+          set -e
+          sudo apt-get update -y
+          sudo apt-get install -y libsmali-java zip
+          which baksmali smali
+          baksmali --help | head -3
+          smali --help | head -3
+
+      - name: Build native mod library
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          mkdir -p work
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* | sort | tail -1)
+          CXX="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          echo "using $CXX"
+          "$CXX" -O2 -fPIC -shared -static-libstdc++ \
+            -o work/libsbramod.so mobilemod/native/mod.cpp -llog -ldl
+          ls -la work/libsbramod.so
+
+      - name: Build Java overlay dex
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          mkdir -p work/classes work/moddex
+          javac -source 11 -target 11 -nowarn \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -sourcepath mobilemod/java \
+            -d work/classes mobilemod/java/com/sbramod/*.java
+          ls work/classes/com/sbramod
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
+            --output work/moddex $(find work/classes -name '*.class')
+          mv work/moddex/classes.dex work/classes4.dex
+          ls -la work/classes4.dex
+
+      - name: Patch UnityPlayerActivity dex
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/patch_dex.py SBRAmobile/base.apk \
+            baksmali smali work 2>&1 | tee -a build.log
+
+      - name: Merge splits and inject mod
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/merge_apk.py \
+            --base SBRAmobile/base.apk \
+            --split SBRAmobile/split_config.arm64_v8a.apk \
+            --split SBRAmobile/split_UnityDataAssetPack.apk \
+            --patched-dex-name "$(cat work/patched_dex_name.txt)" \
+            --patched-dex work/patched_classes.dex \
+            --extra-dex work/classes4.dex \
+            --native-lib work/libsbramod.so \
+            --out work/unsigned.apk 2>&1 | tee -a build.log
+
+      - name: Fix manifest (drop Play split requirements)
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/fix_manifest.py work/unsigned.apk 2>&1 | tee -a build.log
+
+      - name: Rename bundle ID
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/rename_package.py work/unsigned.apk \
+            com.LinkedSquad.SchoolBoyRunaway com.sbramobile.schoolboy.runaway 2>&1 | tee -a build.log
+
+      - name: Rename app label to SBRA
+        run: |
+          set -o pipefail
+          python3 mobilemod/pipeline/rename_app_label.py work/unsigned.apk 2>&1 | tee -a build.log
+
+      - name: Zipalign and sign
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p dist
+          "$BT/zipalign" -p -f 4096 work/unsigned.apk work/aligned.apk
+          keytool -genkeypair -v \
+            -keystore work/signing.keystore -alias sbramod \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=SBRA Mod Mobile,O=SBRA,C=US"
+          "$BT/apksigner" sign \
+            --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
+            --out dist/SBRA-Speedrun-Mod-Mobile-v6.apk work/aligned.apk
+          "$BT/apksigner" verify --verbose dist/SBRA-Speedrun-Mod-Mobile-v6.apk
+          "$BT/aapt2" dump badging dist/SBRA-Speedrun-Mod-Mobile-v6.apk | head -30
+          ls -la dist/
+
+      # The preview APK hosts the same menu with no game attached, so the UI is
+      # verifiable on a plain x86_64 emulator even when arm64 Unity is not.
+      - name: Build UI-preview APK
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p work/preview-classes work/preview-dex
+          javac -source 11 -target 11 -nowarn \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -sourcepath "mobilemod/java:mobilemod/preview/java" \
+            -d work/preview-classes \
+            mobilemod/preview/java/com/sbramod/preview/UiPreviewActivity.java
+          "$BT/d8" --min-api 26 --output work/preview-dex \
+            $(find work/preview-classes -name '*.class')
+          "$BT/aapt2" link --auto-add-overlay \
+            -I "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --manifest mobilemod/preview/AndroidManifest.xml \
+            -o work/preview-linked.apk
+          cp work/preview-linked.apk work/preview.apk
+          (cd work/preview-dex && zip -q -j ../preview.apk classes.dex)
+          "$BT/zipalign" -p -f 4096 work/preview.apk work/preview-aligned.apk
+          "$BT/apksigner" sign \
+            --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
+            --out dist/sbra-ui-preview.apk work/preview-aligned.apk
+          "$BT/apksigner" verify dist/sbra-ui-preview.apk
+          "$BT/aapt2" dump badging dist/sbra-ui-preview.apk | head -12
+          ls -la dist/
+
+      - name: Publish GitHub Release with the APKs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sbramobile-mod-v6
+          name: SBRA Mobile Mod v6 (SRC circle menu)
+          body_path: releases/MOBILE-v6-notes.md
+          files: |
+            dist/SBRA-Speedrun-Mod-Mobile-v6.apk
+            dist/sbra-ui-preview.apk
+          fail_on_unmatched_files: true
+
+      - name: Hand the APKs to the emulator job
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbramobile-apks-v6
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Publish diagnostics
+        if: always()
+        run: |
+          mkdir -p releases
+          cp inspect.txt releases/mobile-inspect.txt 2>/dev/null || true
+          tail -n 400 build.log > releases/mobile-build.log 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/mobile-inspect.txt releases/mobile-build.log
+          if git diff --cached --quiet; then
+            echo "no diagnostics to commit"
+          else
+            git commit -m "Mobile mod CI diagnostics [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          mkdir -p releases
+          cp build.log releases/mobile-build-failure.log || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add releases/mobile-build-failure.log
+          if git diff --cached --quiet; then
+            echo "no log to commit"
+          else
+            git commit -m "Mobile mod build failure log [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch the APKs from the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: sbramobile-apks-v6
+          path: dist
+
+      - name: Check the APKs are there
+        run: |
+          set -e
+          mkdir -p ui
+          ls -la dist
+          test -f dist/sbra-ui-preview.apk
+
+      - name: Enable KVM acceleration
+        run: |
+          set +e
+          : > ui/boot.txt
+          ls -la /dev/kvm >> ui/boot.txt 2>&1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee -a /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules >> ui/boot.txt 2>&1
+          sudo udevadm trigger --name-match=kvm >> ui/boot.txt 2>&1
+          ls -la /dev/kvm >> ui/boot.txt 2>&1
+          true
+
+      - name: Set up Android SDK + emulator
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 emulator system-images;android-35;google_apis;x86_64'
+
+      - name: Start emulator
+        run: |
+          set +e
+          EMU="$ANDROID_HOME/emulator/emulator"
+          "$EMU" -accel-check >> ui/boot.txt 2>&1
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n sbra -p "$ANDROID_AVD_HOME/sbra.avd" \
+            -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> ui/boot.txt 2>&1
+          {
+            echo "hw.lcd.width=720"
+            echo "hw.lcd.height=1280"
+            echo "hw.lcd.density=160"
+          } >> "$ANDROID_AVD_HOME/sbra.avd/config.ini"
+          nohup "$EMU" -avd sbra -no-window -gpu swiftshader_indirect -no-audio \
+            -no-boot-anim -camera-back none -memory 4096 -cores 4 -no-snapshot \
+            > ui/emulator.log 2>&1 &
+          echo $! > ui/emulator.pid
+          timeout 240 adb wait-for-device >> ui/boot.txt 2>&1
+          for i in $(seq 1 30); do
+            BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "t=$((i*15))s boot_completed=$BC" >> ui/boot.txt
+            [ "$BC" = "1" ] && break
+            sleep 15
+          done
+          adb devices >> ui/boot.txt 2>&1
+          adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
+          adb shell settings put global transition_animation_scale 0 >/dev/null 2>&1
+          adb shell settings put global animator_duration_scale 0 >/dev/null 2>&1
+          true
+
+      - name: Screenshot and record the menu (preview APK)
+        run: |
+          set +e
+          PKG=com.sbramod.preview
+          ACT="$PKG/.UiPreviewActivity"
+          adb install -r -t dist/sbra-ui-preview.apk > ui/install-preview.txt 2>&1
+          echo "install exit=$?" >> ui/install-preview.txt
+          cat ui/install-preview.txt
+          # 1. the SRC circle on its own — what a player sees in a menu
+          adb logcat -c
+          adb shell am start -W -n "$ACT" --ez button true > ui/launch-button.txt 2>&1
+          sleep 4
+          adb exec-out screencap -p > ui/01-src-button.png
+          adb shell am force-stop $PKG
+          # 2. the panel, one screenshot per tab, using the logged coordinates
+          adb shell am start -W -n "$ACT" > ui/launch-panel.txt 2>&1
+          sleep 5
+          adb exec-out screencap -p > ui/02-panel-Run.png
+          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs.txt
+          cat ui/tabs.txt
+          while read -r name x y; do
+            tab="${name#tab:}"
+            adb shell input tap "$x" "$y"
+            sleep 2
+            adb exec-out screencap -p > "ui/panel-$tab.png"
+          done < ui/tabs.txt
+          # 3. destructive actions must ask twice (Settings tab)
+          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
+          cat ui/ctls.txt
+          WTX=$(awk '$1=="ctl:erase-all-mod-data"{print $2}' ui/ctls.txt | tail -1)
+          WTY=$(awk '$1=="ctl:erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
+          if [ -n "$WTX" ]; then
+            adb shell input tap "$WTX" "$WTY"
+            sleep 2
+            adb exec-out screencap -p > ui/panel-settings-confirm.png
+          fi
+          # 4. screen recording of the tab tour
+          adb shell screenrecord --time-limit 16 --bit-rate 4000000 /sdcard/menu-tour.mp4 \
+            > ui/screenrecord.txt 2>&1 &
+          REC=$!
+          sleep 3
+          while read -r name x y; do
+            adb shell input tap "$x" "$y"
+            sleep 2.4
+          done < ui/tabs.txt
+          wait $REC
+          adb pull /sdcard/menu-tour.mp4 ui/menu-tour.mp4 > ui/pull.txt 2>&1
+          adb exec-out screencap -p > ui/03-panel-final.png
+          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          ls -la ui
+
+      - name: Drive the overlay inside the real game APK
+        run: |
+          set +e
+          PKG=com.sbramobile.schoolboy.runaway
+          adb logcat -c
+          timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v6.apk > ui/game-install.txt 2>&1
+          echo "install exit=$?" >> ui/game-install.txt
+          cat ui/game-install.txt
+          adb shell pm list packages | grep -i sbramobile >> ui/game-install.txt 2>&1
+          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > ui/game-launch.txt 2>&1
+          cat ui/game-launch.txt
+          # Unity boots slowly under ARM translation; the overlay's own
+          # "tap menu_button" log line is the signal that it is up.
+          SHOWN=0
+          for i in $(seq 1 15); do
+            sleep 20
+            adb logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
+            P=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r')
+            echo "t=$((i*20))s pid=${P:-DEAD} modlines=$(wc -l < ui/logcat-game.txt)" >> ui/game-timeline.txt
+            [ -z "$P" ] && { echo "game process gone" >> ui/game-timeline.txt; break; }
+            grep -q "tap menu_button" ui/logcat-game.txt && { SHOWN=1; break; }
+          done
+          echo "menu_button logged: $SHOWN" >> ui/game-timeline.txt
+          adb exec-out screencap -p > ui/game-01-boot.png
+          if [ "$SHOWN" = "1" ]; then
+            read -r _ GX GY < <(python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt menu_button | head -1)
+            echo "tapping SRC at $GX $GY" >> ui/game-timeline.txt
+            [ -n "$GX" ] && adb shell input tap "$GX" "$GY"
+            sleep 3
+            adb exec-out screencap -p > ui/game-02-panel.png
+            adb logcat -d -s SBRA-MOD > ui/logcat-game.txt
+            python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
+            while read -r name x y; do
+              tab="${name#tab:}"
+              adb shell input tap "$x" "$y"
+              sleep 2
+              adb exec-out screencap -p > "ui/game-tab-$tab.png"
+            done < ui/game-tabs.txt
+            adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/game-menu.mp4 \
+              > ui/game-screenrecord.txt 2>&1 &
+            REC=$!
+            sleep 2
+            while read -r name x y; do adb shell input tap "$x" "$y"; sleep 2.6; done < ui/game-tabs.txt
+            wait $REC
+            adb pull /sdcard/game-menu.mp4 ui/game-menu.mp4 > ui/game-pull.txt 2>&1
+          fi
+          timeout 120 adb logcat -d > ui/logcat-full.txt 2>&1
+          grep -iE "SBRA-MOD|sbramod|FATAL|AndroidRuntime|libc : |DEBUG" ui/logcat-full.txt \
+            | head -n 600 > ui/game-log.txt
+          tail -n 400 ui/logcat-full.txt > ui/logcat-tail.txt
+          rm -f ui/logcat-full.txt
+          adb shell dumpsys activity top > ui/game-activity.txt 2>&1
+          ls -la ui
+          true
+
+      - name: Stop emulator
+        if: always()
+        run: |
+          set +e
+          timeout 60 adb emu kill >> ui/boot.txt 2>&1
+          PID=$(cat ui/emulator.pid 2>/dev/null)
+          [ -n "$PID" ] && kill "$PID" 2>/dev/null
+          tail -n 120 ui/emulator.log > ui/emulator-tail.txt 2>/dev/null
+          true
+
+      - name: Upload UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbramobile-ui-evidence-v6
+          path: ui/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Attach evidence to the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png \
+                   ui/menu-tour.mp4 ui/game-01-boot.png ui/game-02-panel.png \
+                   ui/game-tab-*.png ui/game-menu.mp4; do
+            [ -f "$f" ] || continue
+            gh release upload sbramobile-mod-v6 "$f" --clobber && echo "attached $f"
+          done
+          true
+
+      - name: Commit evidence
+        if: always()
+        run: |
+          set +e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          mkdir -p emutest
+          cp ui/*.png ui/*.mp4 emutest/ 2>/dev/null
+          cp ui/logcat-preview.txt ui/logcat-game.txt ui/game-log.txt ui/tabs.txt \
+             ui/ctls.txt ui/game-timeline.txt ui/boot.txt ui/install-preview.txt \
+             ui/game-install.txt emutest/ 2>/dev/null
+          git add emutest
+          if git diff --cached --quiet; then
+            echo "no evidence to commit"
+          else
+            git commit -m "Mobile CI evidence: SRC circle menu on emulator [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+          true

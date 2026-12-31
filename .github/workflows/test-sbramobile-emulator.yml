@@ -1,0 +1,197 @@
+name: Emulator test SBRA mobile APK
+
+# Installs the published sbramobile-mod-v6 APK on a GitHub-hosted Android
+# emulator (x86_64 google_apis; the arm64 game libs run via the emulator's
+# ARM binary translation) and launches it, committing screenshots + logs
+# to emutest/ for review. NOTE: current QEMU2 refuses arm64 system images
+# on x86_64 hosts, and ARM64 runners have no emulator package / no KVM, so
+# x86_64 + translation is the reproducible CI option; native crashes inside
+# translated Unity code may be emulator-only artifacts (see game-log.txt).
+# The emulator is managed manually so boot problems produce diagnostics.
+# Retest after the FindObjectOfType startup-crash fix (grace + sigsetjmp).
+# Also retests the resolve-phase grace/guard fix.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/2a5204c8-sbra-speedrun-mod
+    paths:
+      - '.github/workflows/test-sbramobile-emulator.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-sbramobile-emulator
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the published mobile APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p work emutest
+          gh release download sbramobile-mod-v6 -p 'SBRA-Speedrun-Mod-Mobile-v6.apk' -D work
+          ls -la work
+          sha256sum work/*.apk | tee emutest/apk-sha256.txt
+
+      - name: Enable KVM acceleration
+        run: |
+          set +e
+          : > emutest/boot.txt
+          ls -la /dev/kvm >> emutest/boot.txt 2>&1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >> emutest/boot.txt 2>&1
+          sudo udevadm control --reload-rules >> emutest/boot.txt 2>&1
+          sudo udevadm trigger --name-match=kvm >> emutest/boot.txt 2>&1
+          ls -la /dev/kvm >> emutest/boot.txt 2>&1
+          uname -m >> emutest/boot.txt 2>&1
+
+      - name: Set up Android SDK + emulator + system image
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 emulator system-images;android-35;google_apis;x86_64'
+
+      - name: Create AVD and start emulator
+        run: |
+          set +e
+          : > emutest/boot.txt
+          EMU="$ANDROID_HOME/emulator/emulator"
+          "$EMU" -accel-check >> emutest/boot.txt 2>&1
+          # Newer avdmanager defaults to ~/.config/.android/avd while the
+          # emulator searches $HOME/.android/avd -- pin ANDROID_AVD_HOME and
+          # create at an explicit path so both sides agree.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n test -p "$ANDROID_AVD_HOME/test.avd" -k "system-images;android-35;google_apis;x86_64" -d pixel_6 >> emutest/boot.txt 2>&1
+          avdmanager list avd >> emutest/boot.txt 2>&1
+          # Lower LCD resolution: far cheaper fragment work under SwiftShader.
+          {
+            echo "hw.lcd.width=720"
+            echo "hw.lcd.height=1280"
+            echo "hw.lcd.density=160"
+          } >> "$ANDROID_AVD_HOME/test.avd/config.ini"
+          "$EMU" -list-avds >> emutest/boot.txt 2>&1
+          nohup "$EMU" -avd test -no-window -gpu swiftshader_indirect -no-audio \
+            -no-boot-anim -camera-back none -memory 4096 -cores 4 -no-snapshot \
+            > emutest/emulator.log 2>&1 &
+          echo $! > emutest/emulator.pid
+          timeout 180 adb wait-for-device >> emutest/boot.txt 2>&1
+          for i in $(seq 1 40); do
+            kill -0 "$(cat emutest/emulator.pid)" 2>/dev/null || { echo "emulator process died at t=$((i*30))s" >> emutest/boot.txt; break; }
+            BC=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "t=$((i*30))s boot_completed=$BC" >> emutest/boot.txt
+            [ "$BC" = "1" ] && break
+            sleep 30
+          done
+          adb devices >> emutest/boot.txt 2>&1
+          tail -n 40 emutest/emulator.log >> emutest/boot.txt 2>&1
+          true
+
+      - name: Install and launch the game
+        run: |
+          set +e
+          APK=$(ls work/*.apk | head -1)
+          echo "APK=$APK" | tee emutest/env.txt
+          adb shell getprop ro.build.version.release >> emutest/env.txt 2>&1
+          adb shell getprop ro.product.cpu.abi >> emutest/env.txt 2>&1
+          timeout 900 adb install -r -t -d "$APK" > emutest/install.txt 2>&1
+          echo "install exit=$?" >> emutest/install.txt
+          cat emutest/install.txt
+          adb shell pm list packages | grep -i sbramobile > emutest/packages.txt 2>&1
+          adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.sbramobile.schoolboy.runaway > emutest/activity.txt 2>&1
+          cat emutest/activity.txt
+          ACT=$(grep -o 'com\.sbramobile[^[:space:]]*' emutest/activity.txt | head -1)
+          echo "activity=$ACT" >> emutest/env.txt
+          PKG=com.sbramobile.schoolboy.runaway
+          adb logcat -c
+          adb shell am start -W -n "$ACT" > emutest/launch.txt 2>&1
+          echo "launch exit=$?" >> emutest/launch.txt
+          cat emutest/launch.txt
+          ALIVE=1
+          record_pid() {
+            P=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r')
+            echo "$1 pid=${P:-NONE}" >> emutest/pids.txt
+            [ -z "$P" ] && ALIVE=0
+          }
+          record_pid right-after-launch
+          # Dismiss Android system dialogs ("Viewing full screen", ANR) if present.
+          dismiss_dialogs() {
+            for TXT in "Got it" "Wait"; do
+              timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+              timeout 60 adb exec-out cat /sdcard/ui.xml > emutest/ui-dialog.xml 2>/dev/null
+              CXCY=$(python3 -c "import re,sys; s=open('emutest/ui-dialog.xml').read(); m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" "$TXT" 2>/dev/null)
+              echo "dismiss $TXT: ${CXCY:-none}" >> emutest/pids.txt
+              [ -n "$CXCY" ] && timeout 30 adb shell input tap $CXCY >> emutest/pids.txt 2>&1
+            done
+          }
+          sleep 20
+          dismiss_dialogs
+          record_pid after-dismiss
+          sleep 270
+          dismiss_dialogs
+          record_pid after300
+          timeout 60 adb exec-out screencap -p > emutest/shot1.png 2>/dev/null
+          timeout 120 adb logcat -d > emutest/logcat-early.txt 2>/dev/null
+          if [ "$ALIVE" = "1" ]; then
+            sleep 300
+            dismiss_dialogs
+            record_pid after600
+            timeout 60 adb exec-out screencap -p > emutest/shot2.png 2>/dev/null
+          fi
+          if [ "$ALIVE" = "1" ]; then
+            sleep 300
+            dismiss_dialogs
+            record_pid after900
+            timeout 60 adb exec-out screencap -p > emutest/shot3.png 2>/dev/null
+          fi
+          if [ "$ALIVE" = "1" ]; then
+            sleep 300
+            dismiss_dialogs
+            record_pid after1200
+            timeout 60 adb exec-out screencap -p > emutest/shot4.png 2>/dev/null
+          fi
+          record_pid final
+          timeout 90 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+          timeout 60 adb exec-out cat /sdcard/ui.xml > emutest/ui.xml 2>/dev/null
+          timeout 60 adb shell dumpsys window windows > emutest/windows.txt 2>&1
+          timeout 60 adb shell dumpsys activity activities > emutest/activities-full.txt 2>&1
+          grep -i -A3 -B3 sbramobile emutest/activities-full.txt > emutest/activities.txt
+          timeout 180 adb logcat -d > emutest/logcat-full.txt 2>/dev/null
+          grep -i "sbramobile\|sbramod\|unity\|il2cpp\|FATAL\|AndroidRuntime" emutest/logcat-full.txt | head -n 800 > emutest/game-log.txt
+          tail -n 12000 emutest/logcat-full.txt > emutest/logcat.txt
+          rm -f emutest/logcat-full.txt emutest/activities-full.txt
+          ls -la emutest >> emutest/env.txt 2>&1
+          true
+
+      - name: Stop emulator
+        if: always()
+        run: |
+          set +e
+          timeout 60 adb emu kill >> emutest/boot.txt 2>&1
+          PID=$(cat emutest/emulator.pid 2>/dev/null)
+          [ -n "$PID" ] && kill "$PID" 2>/dev/null
+          tail -n 100 emutest/emulator.log > emutest/emulator-tail.txt 2>/dev/null
+          true
+
+      - name: Commit emulator results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add emutest
+          if git diff --cached --quiet; then
+            echo "no results to commit"
+          else
+            git commit -m "Emulator test results [skip ci]"
+            git pull --rebase origin "$GITHUB_REF_NAME" || true
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi

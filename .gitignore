@@ -5,3 +5,6 @@
 **/bin/
 **/obj/
 pcmod/dist/
+
+__pycache__/
+*.pyc

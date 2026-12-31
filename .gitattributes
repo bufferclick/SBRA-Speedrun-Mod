@@ -1,5 +1,12 @@
+# Game payloads and big binaries live in Git LFS.
 *.resS filter=lfs diff=lfs merge=lfs -text
 *.resource filter=lfs diff=lfs merge=lfs -text
 *.assets filter=lfs diff=lfs merge=lfs -text
 *.apk filter=lfs diff=lfs merge=lfs -text
 *.zip filter=lfs diff=lfs merge=lfs -text
+SBRAmobile/split_*.apk filter=lfs diff=lfs merge=lfs -text
+
+# ...except the mobile base APK: 30 MB, committed as a plain blob by the branch
+# that carries the Android game, and read directly by the mobile build job.
+# Marking it LFS would point at an object the LFS store has never had.
+SBRAmobile/base.apk -filter -diff -merge -text
