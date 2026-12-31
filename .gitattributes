@@ -2,4 +2,6 @@
 *.resource filter=lfs diff=lfs merge=lfs -text
 *.assets filter=lfs diff=lfs merge=lfs -text
 *.apk filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
 SBRAmobile/com.LinkedSquad.SchoolBoyRunaway_1.05.zip filter=lfs diff=lfs merge=lfs -text
