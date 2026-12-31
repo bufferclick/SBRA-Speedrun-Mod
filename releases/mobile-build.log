@@ -56,7 +56,7 @@
              504 (comp          297) META-INF/MANIFEST.MF
 wrote inspect.txt
 using /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
--rwxr-xr-x 1 runner runner 1491456 Dec 31 13:23 work/libsbramod.so
+-rwxr-xr-x 1 runner runner 1491456 Dec 31 13:36 work/libsbramod.so
 Note: mobilemod/java/com/sbramod/PcStyle.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 MenuCircleButton.class
@@ -70,7 +70,7 @@ SpeedrunMenuPanel$1.class
 SpeedrunMenuPanel$2.class
 SpeedrunMenuPanel$Host.class
 SpeedrunMenuPanel.class
--rw-r--r-- 1 runner runner 52632 Dec 31 13:23 work/classes4.dex
+-rw-r--r-- 1 runner runner 52828 Dec 31 13:36 work/classes4.dex
 patching classes2.dex
 inserted hook after line 145: invoke-static {p0}, Lcom/sbramod/ModMenu;->attach(Landroid/app/Activity;)V
 wrote work/patched_classes.dex (replaces classes2.dex)
@@ -80,7 +80,7 @@ added 9 entries from SBRAmobile/split_config.arm64_v8a.apk
 added 10 entries from SBRAmobile/split_UnityDataAssetPack.apk
 added 588 entries from SBRAmobile/base.apk
 overlay dex -> classes4.dex
-wrote work/unsigned.apk: 596 entries, 306119453 bytes uncompressed
+wrote work/unsigned.apk: 596 entries, 306119649 bytes uncompressed
 removed requiredSplitTypes attribute from <manifest> (chunk 3)
 removed com.android.vending.splits.required meta-data (chunk 299)
 fixed manifest in work/unsigned.apk: 33196 -> 33076 bytes
@@ -181,10 +181,10 @@ application-label-bs:'SBRA'
 application-label-ca:'SBRA'
 application-label-cs:'SBRA'
 total 252936
-drwxr-xr-x  2 runner runner      4096 Dec 31 13:23 .
-drwxr-xr-x 12 runner runner      4096 Dec 31 13:23 ..
--rw-r--r--  1 runner runner 256960011 Dec 31 13:23 SBRA-Speedrun-Mod-Mobile-v6.apk
--rw-r--r--  1 runner runner   2033073 Dec 31 13:23 SBRA-Speedrun-Mod-Mobile-v6.apk.idsig
+drwxr-xr-x  2 runner runner      4096 Dec 31 13:37 .
+drwxr-xr-x 12 runner runner      4096 Dec 31 13:37 ..
+-rw-r--r--  1 runner runner 256960011 Dec 31 13:37 SBRA-Speedrun-Mod-Mobile-v6.apk
+-rw-r--r--  1 runner runner   2033072 Dec 31 13:37 SBRA-Speedrun-Mod-Mobile-v6.apk.idsig
 Note: mobilemod/java/com/sbramod/PcStyle.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 package: name='com.sbramod.preview' versionCode='6' versionName='3.3.0-mobile-b6' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
@@ -200,9 +200,9 @@ supports-screens: 'small' 'normal' 'large' 'xlarge'
 supports-any-density: 'true'
 locales:
 total 252976
-drwxr-xr-x  2 runner runner      4096 Dec 31 13:23 .
-drwxr-xr-x 12 runner runner      4096 Dec 31 13:23 ..
--rw-r--r--  1 runner runner 256960011 Dec 31 13:23 SBRA-Speedrun-Mod-Mobile-v6.apk
--rw-r--r--  1 runner runner   2033073 Dec 31 13:23 SBRA-Speedrun-Mod-Mobile-v6.apk.idsig
--rw-r--r--  1 runner runner     29097 Dec 31 13:23 sbra-ui-preview.apk
--rw-r--r--  1 runner runner      5553 Dec 31 13:23 sbra-ui-preview.apk.idsig
+drwxr-xr-x  2 runner runner      4096 Dec 31 13:37 .
+drwxr-xr-x 12 runner runner      4096 Dec 31 13:37 ..
+-rw-r--r--  1 runner runner 256960011 Dec 31 13:37 SBRA-Speedrun-Mod-Mobile-v6.apk
+-rw-r--r--  1 runner runner   2033072 Dec 31 13:37 SBRA-Speedrun-Mod-Mobile-v6.apk.idsig
+-rw-r--r--  1 runner runner     29097 Dec 31 13:37 sbra-ui-preview.apk
+-rw-r--r--  1 runner runner      5552 Dec 31 13:37 sbra-ui-preview.apk.idsig
