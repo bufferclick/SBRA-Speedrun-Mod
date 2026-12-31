@@ -281,6 +281,7 @@ public final class PcStyle {
     /** White square checkbox that fills in when checked, like the PC toggle. */
     static final class SquareBoxDrawable extends Drawable {
         private final Paint box = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tick = new Path();
         private final float stroke;
@@ -325,11 +326,13 @@ public final class PcStyle {
         }
 
         @Override
-        public void setAlpha(int alpha) { box.setAlpha(alpha); mark.setAlpha(alpha); }
+        public void setAlpha(int alpha) {
+            box.setAlpha(alpha); fill.setAlpha(alpha); mark.setAlpha(alpha);
+        }
 
         @Override
         public void setColorFilter(android.graphics.ColorFilter cf) {
-            box.setColorFilter(cf); mark.setColorFilter(cf);
+            box.setColorFilter(cf); fill.setColorFilter(cf); mark.setColorFilter(cf);
         }
 
         @Override
@@ -350,13 +353,16 @@ public final class PcStyle {
             float half = s / 2f;
             float l = cx - half, t = cy - half, r = cx + half, bt = cy + half;
             if (checked) {
+                // Solid white box with a dark tick — the PC toggle. A stroke-only
+                // "checked" box was invisible on the black panel.
+                canvas.drawRect(l, t, r, bt, fill);
                 box.setColor(ACTIVE);
                 canvas.drawRect(l, t, r, bt, box);
+                float pad = s * 0.26f;
                 tick.rewind();
-                float pad = s * 0.24f;
-                tick.moveTo(l + pad, cy);
-                tick.lineTo(cx - s * 0.04f, bt - pad);
-                tick.lineTo(r - pad, t + pad);
+                tick.moveTo(l + pad, cy + s * 0.04f);
+                tick.lineTo(cx - s * 0.03f, bt - pad);
+                tick.lineTo(r - pad, t + pad * 0.8f);
                 canvas.drawPath(tick, mark);
             } else {
                 box.setColor(OUTLINE);
