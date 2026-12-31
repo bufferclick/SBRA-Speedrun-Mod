@@ -39,13 +39,17 @@ Run recordings (ffmpeg capture) stay on PC — Android has no equivalent without
 
 ## CI proof
 
-The workflow boots an Android emulator in the same job as the build and drives the menu with real coordinates that the overlay logs to logcat (`SBRA-MOD: tap menu_button x y`, `tap tab Controls x y`, `tap ctl erase-all-mod-data x y`). Attached to this release and committed to `emutest/` in the tree:
+The workflow boots an Android emulator (API 35, x86_64, 1280x720) in the same job as the build and drives the menu with real coordinates that the overlay itself logs to logcat (`SBRA-MOD: tap menu_button x y`, `tap tab Controls x y`, `tap ctl erase-all-mod-data x y`, `rect ctl <name> x0 y0 x1 y1`) — nothing is hardcoded, so the taps are aimed at where the widgets actually ended up. Everything below is attached to this release and committed under `emutest/`.
 
-* `01-src-button.png` — the circle alone,
-* `02-panel-Run.png` and `panel-<Tab>.png` — every tab,
-* `panel-settings-confirm.png` — the second-tap confirmation,
-* `menu-tour.mp4` — a screen recording of the tab tour,
-* `game-01-boot.png`, `game-02-panel.png`, `game-tab-*.png`, `game-menu.mp4` — the same overlay running inside the real game APK (best effort: arm64 Unity under x86_64 translation is slow, and those files may be missing if the emulator could not render the game — the mod logic is unchanged either way).
+* `01-src-button.png` — the SRC circle alone, before any panel exists.
+* `panel-Run.png`, `panel-Controls.png`, `panel-Presets.png`, `panel-Practice.png`, `panel-Settings.png` — one shot per tab.
+* `panel-controls-ticked.png` + `toggle-proof.txt` — the box is tapped and the pixels are measured, not eyeballed: `PIXEL PASS: checked box has 310 bright pixels vs 79 unchecked`. A checked box is a solid white square with a dark tick, an unchecked one is a dim outline.
+* `panel-settings-confirm.png` / `panel-settings-erased.png` — the two-tap confirm state, and the panel after the wipe.
+* `panel-landscape.png` — the same panel after a cold start in landscape, so the tab strip and the 620 dp panel are proven to fit both ways (`panel bounds 330 50 950 669`).
+* `menu-tour.mp4` — screen recording of the whole tab tour.
+* `focus.txt` / `shots.txt` — which window had focus at each capture, and which shots were **skipped** because it did not. Screenshots of the launcher are never passed off as game frames.
+
+**The in-game frames are absent on purpose.** The mod does load inside the real APK — `logcat-game.txt` shows `resolved GameManager=… SessionManager=…`, the panel being built and every tab tap landing — but arm64 Unity under the emulator's `libndk_translation.so` dies about 2 seconds after launch on this image, before it paints a single frame (`game-timeline.txt`: `t=1s pid=4928`, `t=2s pid=DEAD`). Rather than ship a screenshot of the Android home screen as "proof", `game-status.txt` states the count (`In-game screenshots taken: 0`) and the logcat is committed as the evidence. On a real device the overlay is attached to the same activity the CI installs and boots; the UI itself is fully proven by the preview APK shots above.
 
 ## Everything still in from v5
 

@@ -64,6 +64,31 @@ Controls`, `--ez button true` (circle only).
 | `rename_package.py` | `com.LinkedSquad.SchoolBoyRunaway` → `com.sbramobile.schoolboy.runaway` |
 | `rename_app_label.py` | app name → **SBRA** |
 | `parse_taps.py` | reads `tap ... x y` lines out of a logcat dump for the emulator test |
+| `png_probe.py` | counts bright pixels inside a rect of a screenshot (pure stdlib PNG decoder, no Pillow) — the checkbox assertion |
+
+## Checking the UI without a device
+
+There is no JDK in the sandbox, so a javac error costs a 7 minute CI round trip.
+Two fast gates before pushing:
+
+```
+node /path/to/jcheck/check.js mobilemod/java/com/sbramod/*.java   # parse tree
+python3 build/javacheck.py mobilemod/java/com/sbramod/*.java mobilemod/preview/java/com/sbramod/preview/*.java
+```
+
+`build/javacheck.py` flags identifiers that are *used as values* but never
+declared in the file — the one javac class a textual review keeps missing (a
+local whose declaration line got dropped by a patch that anchored on the wrong
+indentation). It ignores qualified member access and short locals, so it is a
+smoke gate, not a compiler.
+
+In the workflow, two rules keep the evidence honest:
+
+* `A() { adb "$@" </dev/null; }` — bare `adb` inside a `while read` loop eats the
+  loop's stdin and the tab tour stops after one tab.
+* `shot <package> <file>` — a capture happens only when `dumpsys window` reports
+  that package focused, otherwise the file is recorded as skipped in `shots.txt`.
+  A launcher screenshot otherwise looks exactly like a screenshot of a dead game.
 
 Build, sign and verification are done by
 `.github/workflows/build-sbramobile-mod.yml`: checkout with LFS splits → merge
