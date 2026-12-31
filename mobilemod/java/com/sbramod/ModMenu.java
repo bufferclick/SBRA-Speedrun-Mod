@@ -162,6 +162,8 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private boolean buildScheduled = false;
     private boolean overlayBuilt = false;
     private boolean bridgeGaveUp = false;
+    private boolean bridgeReady = false;
+    private long lastReadyProbeMs = 0;
     private long builtAtMs = 0;
     private long runStartMs = 0;
 
@@ -461,7 +463,8 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     @Override
     public String versionLine() {
         return "v" + MOD_VERSION + " · mobile b" + MOBILE_BUILD
-                + " · " + (nativeLoaded ? (nIsReady() ? "bridge ok" : "bridge waiting") : "no native bridge");
+                + " · " + (!nativeLoaded ? "no native bridge"
+                        : (bridgeReady ? "bridge ok" : "bridge waiting"));
     }
 
     @Override
@@ -566,7 +569,6 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         // View-bobbing toggle (native zeroes HeadBob amplitudes; resend ~1Hz
         // so freshly loaded scenes get zeroed too, restore once when turned off).
         boolean noBob = prefs.getBoolean("no_bob", false);
-        long nowMs = SystemClock.elapsedRealtime();
         if (noBob && nowMs - lastBobMs > 1000) {
             if (nNoBob(true)) { lastBobMs = nowMs; lastNoBobSent = true; }
         }
@@ -588,7 +590,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         }
 
         // FPS unlock once native side is ready.
-        if (!fpsApplied && prefs.getBoolean("fps240", true) && nIsReady()) {
+        if (!fpsApplied && prefs.getBoolean("fps240", true) && bridgeReady) {
             if (nSetFps(240)) fpsApplied = true;
         }
 
@@ -638,7 +640,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             lastStateLogMs = nowMs;
             Log.i(TAG, "state bits=" + st + " menu=" + inMainMenu + " pause=" + pause
                     + " ingame=" + inGame + " dead=" + dead + " endings=" + endings
-                    + " bridge=" + (nativeLoaded ? (nIsReady() ? "ok" : "waiting") : "none")
+                    + " bridge=" + (!nativeLoaded ? "none" : (bridgeReady ? "ok" : "waiting"))
                     + " marker=" + (nativeLoaded && nCheckMarker()));
         }
     }

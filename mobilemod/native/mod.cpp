@@ -1120,11 +1120,15 @@ static bool checkMarkerLocked() { return false; }  // unused: restart now uses n
 
 // ---- JNI entry points (called from com.sbramod.ModMenu) ----
 
-extern "C" JNIEXPORT jint JNICALL
+// Declared as `native boolean nativeIsReady()` in ModMenu.java: it has to return
+// jboolean (it used to be a jint) and it must NOT resolve anything. Resolution
+// belongs to the poll path (nativeGetUiState); this only reports whether that
+// already happened, so calling it while drawing the panel cannot block the UI
+// thread or fault inside libil2cpp during il2cpp_init.
+extern "C" JNIEXPORT jboolean JNICALL
 Java_com_sbramod_ModMenu_nativeIsReady(JNIEnv*, jclass) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    bool ok = ensureResolvedLocked();
-    return ok ? JNI_TRUE : JNI_FALSE;
+    return g_ready ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jint JNICALL
