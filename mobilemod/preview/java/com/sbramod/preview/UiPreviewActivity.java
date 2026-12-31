@@ -2,6 +2,7 @@ package com.sbramod.preview;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -46,6 +47,15 @@ public class UiPreviewActivity extends Activity implements SpeedrunMenuPanel.Hos
         root.setBackgroundColor(0xFF1E2429); // a bright-ish scene behind the overlay
         setContentView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // --es orientation landscape|portrait, so CI can prove the menu fits
+        // both ways (the game itself is landscape-only).
+        String orientation = getIntent().getStringExtra("orientation");
+        if ("landscape".equals(orientation)) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        } else if ("portrait".equals(orientation)) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
 
         boolean buttonOnly = getIntent().getBooleanExtra("button", false);
 

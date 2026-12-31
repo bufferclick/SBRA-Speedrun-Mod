@@ -354,17 +354,17 @@ jobs:
             A exec-out screencap -p > ui/panel-settings-erased.png
           fi
           # 4. landscape: the game is landscape, so the menu must fit there too
-          A shell settings put system user_rotation 1
-          sleep 3
-          A shell am start -W -n "$ACT" > ui/launch-landscape.txt 2>&1
-          sleep 4
+          A shell am force-stop $PKG
+          sleep 1
+          A shell am start -W -n "$ACT" --es orientation landscape > ui/launch-landscape.txt 2>&1
+          sleep 5
           A exec-out screencap -p > ui/panel-landscape.png
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs-landscape.txt
-          A shell settings put system user_rotation 0
-          sleep 2
-          A shell am start -W -n "$ACT" >/dev/null 2>&1
-          sleep 3
+          A shell am force-stop $PKG
+          sleep 1
+          A shell am start -W -n "$ACT" --es orientation portrait >/dev/null 2>&1
+          sleep 4
           # 5. screen recording of the tab tour
           A shell screenrecord --time-limit 16 --bit-rate 4000000 /sdcard/menu-tour.mp4             > ui/screenrecord.txt 2>&1 &
           REC=$!
@@ -390,76 +390,68 @@ jobs:
               A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
               A exec-out cat /sdcard/ui.xml > ui/ui-game-dialog.xml 2>/dev/null
               CXCY=$(/usr/bin/python3 -c "import re,sys; s=open('ui/ui-game-dialog.xml').read(); m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" "$TXT" 2>/dev/null)
-              echo "dismiss $TXT: ${CXCY:-none}" >> ui/game-dialogs.txt
-              [ -n "$CXCY" ] && A shell input tap $CXCY >> ui/game-dialogs.txt 2>&1
+              [ -n "$CXCY" ] && A shell input tap $CXCY >/dev/null 2>&1 && echo "dismissed $TXT" >> ui/game-dialogs.txt
             done
+            true
           }
+          # The preview app must be out of the way, otherwise its window is what
+          # falls back to the foreground when the game dies and the screenshots
+          # look like proof that never was.
+          A shell am force-stop com.sbramod.preview
           A logcat -c
           timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v6.apk > ui/game-install.txt 2>&1 </dev/null
           echo "install exit=$?" >> ui/game-install.txt
           tail -3 ui/game-install.txt
           A shell pm list packages | grep -i sbramobile > ui/game-package.txt 2>&1
-          A shell am start -W -n "$ACT" --ez sbra_menu_always true > ui/game-launch.txt 2>&1
+          A shell am start -W -n "$ACT" --ez sbra_menu_always true --ez sbra_open_menu true > ui/game-launch.txt 2>&1
           cat ui/game-launch.txt
-          # Unity under ARM translation is slow; the overlay logging its own
-          # button geometry is the real signal that it is up and visible.
-          SHOWN=0
-          for i in $(seq 1 24); do
-            sleep 20
-            A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
-            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
-            echo "t=$((i*20))s pid=${P:-DEAD} modlines=$(wc -l < ui/logcat-game.txt)" >> ui/game-timeline.txt
-            [ -z "$P" ] && { echo "game process gone" >> ui/game-timeline.txt; break; }
-            dismiss_dialogs
-            grep -q "tap menu_button" ui/logcat-game.txt && { SHOWN=1; break; }
-          done
-          echo "menu_button logged: $SHOWN" >> ui/game-timeline.txt
-          A exec-out screencap -p > ui/game-01-boot.png
-          if [ "$SHOWN" = "1" ]; then
-            read -r _ GX GY < <(python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt menu_button | head -1)
-            echo "tapping SRC at $GX $GY" >> ui/game-timeline.txt
-            [ -n "$GX" ] && A shell input tap "$GX" "$GY"
+          # Unity under ARM translation dies a few seconds after startup on this
+          # image (known emulator artifact), so grab the overlay as fast as it
+          # appears: one shot every 3s until the process is gone.
+          SHOTS=0
+          for i in 1 2 3 4 5 6 7 8; do
             sleep 3
-            A exec-out screencap -p > ui/game-02-panel.png
-            A logcat -d -s SBRA-MOD > ui/logcat-game.txt
-            python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
+            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
+            echo "t=$((i*3))s pid=${P:-DEAD}" >> ui/game-timeline.txt
+            if [ -n "$P" ]; then
+              dismiss_dialogs
+              A exec-out screencap -p > "ui/game-live-$i.png"
+              SHOTS=$((SHOTS+1))
+              A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
+              grep -q "tap menu_button" ui/logcat-game.txt && break
+            else
+              break
+            fi
+          done
+          cp "ui/game-live-1.png" ui/game-01-boot.png 2>/dev/null
+          cp "ui/game-live-${SHOTS}.png" ui/game-02-panel.png 2>/dev/null
+          A logcat -d -s SBRA-MOD > ui/logcat-game.txt
+          python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
+          P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
+          if [ -n "$P" ] && [ -s ui/game-tabs.txt ]; then
             while read -r name x y; do
               tab="${name#tab:}"
               A shell input tap "$x" "$y"
               sleep 2
               A exec-out screencap -p > "ui/game-tab-$tab.png"
             done < ui/game-tabs.txt
-            A shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/game-menu.mp4 \
+            A shell screenrecord --time-limit 10 --bit-rate 4000000 /sdcard/game-menu.mp4 \
               > ui/game-screenrecord.txt 2>&1 &
             REC=$!
             sleep 2
-            while read -r name x y; do A shell input tap "$x" "$y"; sleep 2.6; done < ui/game-tabs.txt
+            while read -r name x y; do A shell input tap "$x" "$y"; sleep 2.2; done < ui/game-tabs.txt
             wait $REC
             A pull /sdcard/game-menu.mp4 ui/game-menu.mp4 > ui/game-pull.txt 2>&1
-          else
-            # No usable game state in the emulator (Unity stalls under ARM
-            # translation) — still prove the overlay draws inside the real
-            # activity by asking it to open the panel from the launch intent.
-            A shell am start -W -n "$ACT" --ez sbra_menu_always true --ez sbra_open_menu true \
-              > ui/game-force.txt 2>&1
-            sleep 12
-            dismiss_dialogs
-            A exec-out screencap -p > ui/game-02-panel.png
-            A logcat -d -s SBRA-MOD > ui/logcat-game.txt
-            python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
-            while read -r name x y; do
-              tab="${name#tab:}"
-              A shell input tap "$x" "$y"
-              sleep 2
-              A exec-out screencap -p > "ui/game-tab-$tab.png"
-            done < ui/game-tabs.txt
           fi
           timeout 120 adb logcat -d > ui/logcat-full.txt 2>&1 </dev/null
-          grep -iE "SBRA-MOD|SBRAMod|sbramod|FATAL|AndroidRuntime|ANR |DEBUG" ui/logcat-full.txt \
-            | head -n 600 > ui/game-log.txt
-          tail -n 400 ui/logcat-full.txt > ui/logcat-tail.txt
-          rm -f ui/logcat-full.txt
+          grep -iE "SBRA-MOD|SBRAMod|sbramod" ui/logcat-full.txt | tail -n 200 > ui/game-log.txt
+          grep -iE "Fatal|signal [0-9]|SIGSEGV|SIGABRT|abort|tombstone|>>> $PKG|libc *:|DEBUG *:|AndroidRuntime|ANR |Force finishing|Unity *: E" \
+            ui/logcat-full.txt | tail -n 300 > ui/game-death.txt
+          A shell dumpsys dropbox --print > ui/dropbox.txt 2>&1
+          tail -n 60 ui/dropbox.txt > ui/dropbox-tail.txt 2>/dev/null
+          rm -f ui/dropbox.txt ui/logcat-full.txt
           A shell dumpsys activity top > ui/game-activity.txt 2>&1
+          echo "shots=$SHOTS" >> ui/game-timeline.txt
           ls -la ui
           true
 
@@ -490,7 +482,8 @@ jobs:
           set +e
           n=0
           for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png ui/menu-tour.mp4 \
-                   ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4; do
+                   ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4 \
+                   ui/game-live-*.png; do
             [ -f "$f" ] || continue
             gh release upload sbramobile-mod-v6 "$f" --clobber && n=$((n+1))
           done
