@@ -302,6 +302,16 @@ jobs:
           # Every adb call must lose its stdin: adb happily reads the loop's
           # redirected file and silently eats the remaining lines.
           A() { adb "$@" </dev/null; }
+          # Shoot only a window we know is on screen: a screenshot of the
+          # launcher looks exactly like a screenshot of a dead game otherwise.
+          shot() {  # $1 = package substring, $2 = file
+            F=$(A shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus|mFocusedWindow")
+            echo "$2 <- $F" >> ui/focus.txt
+            case "$F" in
+              *"$1"*) A exec-out screencap -p > "$2" ;;
+              *) echo "$2 skipped (focus: $F)" >> ui/shots.txt ;;
+            esac
+          }
           dismiss_dialogs() {
             for TXT in "Got it" "Wait" "Close app"; do
               A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -318,12 +328,12 @@ jobs:
           A logcat -c
           A shell am start -W -n "$ACT" --ez button true > ui/launch-button.txt 2>&1
           sleep 4
-          A exec-out screencap -p > ui/01-src-button.png
+          shot "$PKG" ui/01-src-button.png
           A shell am force-stop $PKG
           # 2. the panel, one screenshot per tab, using the logged coordinates
           A shell am start -W -n "$ACT" > ui/launch-panel.txt 2>&1
           sleep 5
-          A exec-out screencap -p > ui/02-panel-Run.png
+          shot "$PKG" ui/02-panel-Run.png
           dismiss_dialogs
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs.txt
@@ -332,7 +342,7 @@ jobs:
             tab="${name#tab:}"
             A shell input tap "$x" "$y"
             sleep 2
-            A exec-out screencap -p > "ui/panel-$tab.png"
+            shot "$PKG" "ui/panel-$tab.png"
             echo "shot $tab" >> ui/shots.txt
           done < ui/tabs.txt
           # 3. controls: a ticked box must look different from an unticked one
@@ -340,7 +350,7 @@ jobs:
           CY=$(awk '$1=="tab:Controls"{print $3}' ui/tabs.txt | tail -1)
           [ -n "$CX" ] && A shell input tap "$CX" "$CY"
           sleep 2
-          A exec-out screencap -p > ui/panel-Controls.png
+          shot "$PKG" ui/panel-Controls.png
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
           TBX=$(awk '$1=="ctl:disable-view-bobbing"{print $2}' ui/ctls.txt | tail -1)
@@ -348,16 +358,39 @@ jobs:
           if [ -n "$TBX" ]; then
             A shell input tap "$TBX" "$TBY"
             sleep 2
-            A exec-out screencap -p > ui/panel-controls-ticked.png
+            shot "$PKG" ui/panel-controls-ticked.png
             A logcat -d -s SBRA-MOD | grep "toggle no_bob" | tail -1 > ui/toggle-proof.txt
-            M1=$(md5sum ui/panel-Controls.png | cut -d" " -f1)
-            M2=$(md5sum ui/panel-controls-ticked.png | cut -d" " -f1)
-            if [ "$M1" = "$M2" ]; then
+            M1=$(md5sum ui/panel-Controls.png 2>/dev/null | cut -d" " -f1)
+            M2=$(md5sum ui/panel-controls-ticked.png 2>/dev/null | cut -d" " -f1)
+            if [ -z "$M1" ] || [ -z "$M2" ]; then
+              echo "SKIP: a screenshot was missing (window focus)" >> ui/toggle-proof.txt
+            elif [ "$M1" = "$M2" ]; then
               echo "FAIL: the tick did not change a single pixel" >> ui/toggle-proof.txt
             else
               echo "PASS: screenshots differ, the box repaints" >> ui/toggle-proof.txt
             fi
             echo "before=$M1 after=$M2" >> ui/toggle-proof.txt
+            # Pixels, not vibes. The panel logs 'rect ctl <name> x0 y0 x1 y1' for
+            # every widget, so measure the box of the row that was just flipped on
+            # (left 20% of the row = the square, excluding the bright label text).
+            # A checked box is a SOLID white square; before the fix it painted the
+            # same near-black as an unchecked one.
+            R=$(grep -m1 "rect ctl overlay:Disable view bobbing " ui/logcat-preview.txt \
+                 | awk '{print $(NF-3), $(NF-2), $(NF-1), $NF}' | tail -1)
+            if [ -n "$R" ]; then
+              set -- $R
+              echo "box off:  $(python3 mobilemod/pipeline/png_probe.py ui/panel-Controls.png $1 $2 $3 $4 0.2)" >> ui/toggle-proof.txt
+              echo "box on:   $(python3 mobilemod/pipeline/png_probe.py ui/panel-controls-ticked.png $1 $2 $3 $4 0.2)" >> ui/toggle-proof.txt
+              ON=$(python3 mobilemod/pipeline/png_probe.py ui/panel-controls-ticked.png $1 $2 $3 $4 0.2 | sed 's/.*bright=\([0-9]*\).*/\1/')
+              OFF=$(python3 mobilemod/pipeline/png_probe.py ui/panel-Controls.png $1 $2 $3 $4 0.2 | sed 's/.*bright=\([0-9]*\).*/\1/')
+              if [ -n "$ON" ] && [ "$ON" -gt 250 ] && [ "$ON" -gt "$OFF" ]; then
+                echo "PIXEL PASS: checked box has $ON bright pixels vs $OFF unchecked" >> ui/toggle-proof.txt
+              else
+                echo "PIXEL FAIL: checked box bright=$ON unchecked=$OFF (need >250 and >off)" >> ui/toggle-proof.txt
+              fi
+            else
+              echo "NO-RECT: the panel did not log the row bounds" >> ui/toggle-proof.txt
+            fi
             A shell input tap "$TBX" "$TBY"
             sleep 1
           fi
@@ -374,21 +407,21 @@ jobs:
           if [ -n "$WTX" ]; then
             A shell input tap "$WTX" "$WTY"
             sleep 2
-            A exec-out screencap -p > ui/panel-settings-confirm.png
+            shot "$PKG" ui/panel-settings-confirm.png
             A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
             python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
             VTX=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $2}' ui/ctls.txt | tail -1)
             VTY=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
             [ -n "$VTX" ] && A shell input tap "$VTX" "$VTY"
             sleep 2
-            A exec-out screencap -p > ui/panel-settings-erased.png
+            shot "$PKG" ui/panel-settings-erased.png
           fi
           # 5. landscape: the game is landscape, so the menu must fit there too
           A shell am force-stop $PKG
           sleep 1
           A shell am start -W -n "$ACT" --es orientation landscape > ui/launch-landscape.txt 2>&1
           sleep 5
-          A exec-out screencap -p > ui/panel-landscape.png
+          shot "$PKG" ui/panel-landscape.png
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs-landscape.txt
           A shell am force-stop $PKG
@@ -405,7 +438,7 @@ jobs:
           done < ui/tabs.txt
           wait $REC
           A pull /sdcard/menu-tour.mp4 ui/menu-tour.mp4 > ui/pull.txt 2>&1
-          A exec-out screencap -p > ui/03-panel-final.png
+          shot "$PKG" ui/03-panel-final.png
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           ls -la ui
 
@@ -415,6 +448,14 @@ jobs:
           PKG=com.sbramobile.schoolboy.runaway
           ACT="$PKG/com.unity3d.player.UnityPlayerActivity"
           A() { adb "$@" </dev/null; }
+          shot() {  # $1 = package substring, $2 = file
+            F=$(A shell dumpsys window 2>/dev/null | grep -m1 -E "mCurrentFocus|mFocusedWindow")
+            echo "$2 <- $F" >> ui/focus.txt
+            case "$F" in
+              *"$1"*) A exec-out screencap -p > "$2" ;;
+              *) echo "$2 skipped (focus: $F)" >> ui/shots.txt ;;
+            esac
+          }
           dismiss_dialogs() {
             for TXT in "Got it" "Wait" "Close app"; do
               A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -445,8 +486,10 @@ jobs:
             echo "t=${i}s pid=${P:-DEAD}" >> ui/game-timeline.txt
             if [ -n "$P" ]; then
               dismiss_dialogs
-              A exec-out screencap -p > "ui/game-live-$i.png"
-              SHOTS=$((SHOTS+1))
+              BEFORE=$(ls ui/game-live-*.png 2>/dev/null | wc -l)
+              shot "$PKG" "ui/game-live-$i.png"
+              AFTER=$(ls ui/game-live-*.png 2>/dev/null | wc -l)
+              [ "$AFTER" -gt "$BEFORE" ] && SHOTS=$((SHOTS+1))
               A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
               grep -q "tap menu_button" ui/logcat-game.txt && break
             else
@@ -455,6 +498,13 @@ jobs:
           done
           cp "ui/game-live-1.png" ui/game-01-boot.png 2>/dev/null
           cp "ui/game-live-${SHOTS}.png" ui/game-02-panel.png 2>/dev/null
+          {
+            echo "In-game screenshots taken: $SHOTS"
+            echo "Unity under x86_64 ARM translation exits a few seconds after launch on this"
+            echo "image, so the in-game frames may simply not exist. The overlay's own logcat is"
+            echo "the proof that it runs inside the real activity:"
+            sed -n 's/.*SBRA-MOD: //p' ui/logcat-game.txt | tail -20
+          } > ui/game-status.txt
           A logcat -d -s SBRA-MOD > ui/logcat-game.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
           P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
@@ -513,7 +563,8 @@ jobs:
           n=0
           for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png ui/menu-tour.mp4 \
                    ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4 \
-                   ui/game-live-*.png; do
+                   ui/game-live-*.png ui/game-status.txt ui/logcat-game.txt \
+                   ui/toggle-proof.txt ui/panel-Controls.png ui/panel-controls-ticked.png; do
             [ -f "$f" ] || continue
             gh release upload sbramobile-mod-v6 "$f" --clobber && n=$((n+1))
           done
@@ -527,12 +578,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
           mkdir -p emutest
+          rm -f emutest/*.png emutest/*.mp4
           cp ui/*.png ui/*.mp4 emutest/ 2>/dev/null
           cp ui/logcat-preview.txt ui/logcat-game.txt ui/game-log.txt ui/tabs.txt \
              ui/tabs-landscape.txt ui/ctls.txt ui/game-tabs.txt ui/game-timeline.txt \
              ui/boot.txt ui/install-preview.txt ui/game-install.txt ui/shots.txt \
              ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt ui/toggle-proof.txt \
-             ui/game-death.txt ui/dropbox-tail.txt emutest/ 2>/dev/null
+             ui/game-death.txt ui/dropbox-tail.txt ui/game-status.txt ui/focus.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then
             echo "no evidence to commit"

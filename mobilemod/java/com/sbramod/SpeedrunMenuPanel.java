@@ -739,6 +739,10 @@ public class SpeedrunMenuPanel extends LinearLayout {
                 v.getLocationOnScreen(p);
                 Log.i(TAG, "tap ctl " + name + " "
                         + (p[0] + v.getWidth() / 2) + " " + (p[1] + v.getHeight() / 2));
+                // Full rect too: CI measures the pixels inside the toggle's box
+                // to prove the checked state is actually painted.
+                Log.i(TAG, "rect ctl " + name + " " + p[0] + " " + p[1] + " "
+                        + (p[0] + v.getWidth()) + " " + (p[1] + v.getHeight()));
             }
         }
         if (v instanceof ViewGroup) {

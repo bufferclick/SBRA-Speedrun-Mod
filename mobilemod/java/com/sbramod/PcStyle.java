@@ -294,6 +294,11 @@ public final class PcStyle {
             box.setStyle(Paint.Style.STROKE);
             box.setStrokeWidth(stroke);
             box.setColor(OUTLINE);
+            // The checked box is a solid white square: without the fill paint
+            // being initialised here it stayed the default black and a checked
+            // toggle looked identical to an unchecked one on the black panel.
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(ACTIVE);
             mark.setStyle(Paint.Style.STROKE);
             mark.setStrokeWidth(dp(c, 2.2f));
             mark.setColor(Color.BLACK);
