@@ -1,125 +1,171 @@
 --------- beginning of main
-12-31 12:47:23.138  2759  2759 I SBRA-MOD: panel tab=Run
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap tab Run 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap tab Controls 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap tab Presets 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap tab Practice 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap tab Settings 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: panel bounds 0 0 0 0
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: preview ready tab=Run button=true
-12-31 12:47:23.900  2759  2759 I SBRA-MOD: tap menu_button 671 49
-12-31 12:47:29.228  3371  3371 I SBRA-MOD: panel tab=Run
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: tap tab Run 120 154
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: tap tab Controls 240 154
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: tap tab Presets 360 154
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: tap tab Practice 480 154
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: tap tab Settings 600 154
-12-31 12:47:30.230  3371  3371 I SBRA-MOD: panel bounds 50 90 670 1190
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl restart-now 360 329
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: preview ready tab=Run button=false
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap menu_button 671 49
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:30.231  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:30.233  3371  3371 I SBRA-MOD: tap ctl restart-now 360 329
-12-31 12:47:30.233  3371  3371 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
-12-31 12:47:42.909  3371  3371 I SBRA-MOD: panel tab=Run
-12-31 12:47:42.926  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl restart-now 360 329
-12-31 12:47:42.927  3371  3371 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
-12-31 12:47:45.317  3371  3371 I SBRA-MOD: panel tab=Controls
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:45.340  3371  3371 I SBRA-MOD: tap ctl show-run-timer 360 255
-12-31 12:47:45.341  3371  3371 I SBRA-MOD: tap ctl show-in-game-restart-button 360 287
-12-31 12:47:45.341  3371  3371 I SBRA-MOD: tap ctl src-button-visible-in-menus 360 319
-12-31 12:47:45.341  3371  3371 I SBRA-MOD: tap ctl disable-view-bobbing 360 420
-12-31 12:47:45.341  3371  3371 I SBRA-MOD: tap ctl unlock-frame-rate-240 360 452
-12-31 12:47:45.342  3371  3371 I SBRA-MOD: tap ctl disable-ads 360 484
-12-31 12:47:47.860  3371  3371 I SBRA-MOD: panel tab=Presets
-12-31 12:47:47.897  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:47.897  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:47.897  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:47.898  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:47.898  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:47.898  3371  3371 I SBRA-MOD: tap ctl capture-layout 216 283
-12-31 12:47:47.898  3371  3371 I SBRA-MOD: tap ctl save-json-preset 504 283
-12-31 12:47:47.898  3371  3371 I SBRA-MOD: tap ctl edit-item-positions 360 596
-12-31 12:47:50.461  3371  3371 I SBRA-MOD: panel tab=Practice
-12-31 12:47:50.506  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:50.509  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:50.510  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:50.510  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:50.510  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:50.511  3371  3371 I SBRA-MOD: tap ctl auto-restart-when-caught 360 255
-12-31 12:47:50.511  3371  3371 I SBRA-MOD: tap ctl restart-again-after-finishing 360 287
-12-31 12:47:52.981  3371  3371 I SBRA-MOD: panel tab=Settings
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl reset-button-positions 360 278
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl clear-best-time 360 315
-12-31 12:47:53.003  3371  3371 I SBRA-MOD: tap ctl erase-all-mod-data 360 352
-12-31 12:48:16.936  3371  3371 I SBRA-MOD: panel tab=Run
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl restart-now 360 329
-12-31 12:48:16.946  3371  3371 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
-12-31 12:48:19.371  3371  3371 I SBRA-MOD: panel tab=Controls
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl show-run-timer 360 255
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl show-in-game-restart-button 360 287
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl src-button-visible-in-menus 360 319
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl disable-view-bobbing 360 420
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl unlock-frame-rate-240 360 452
-12-31 12:48:19.376  3371  3371 I SBRA-MOD: tap ctl disable-ads 360 484
-12-31 12:48:21.799  3371  3371 I SBRA-MOD: panel tab=Presets
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl capture-layout 216 283
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl save-json-preset 504 283
-12-31 12:48:21.811  3371  3371 I SBRA-MOD: tap ctl edit-item-positions 360 596
-12-31 12:48:24.221  3371  3371 I SBRA-MOD: panel tab=Practice
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl auto-restart-when-caught 360 255
-12-31 12:48:24.226  3371  3371 I SBRA-MOD: tap ctl restart-again-after-finishing 360 287
-12-31 12:48:26.659  3371  3371 I SBRA-MOD: panel tab=Settings
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl run 120 154
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl controls 240 154
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl presets 360 154
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl practice 480 154
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl settings 600 154
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl reset-button-positions 360 278
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl clear-best-time 360 315
-12-31 12:48:26.688  3371  3371 I SBRA-MOD: tap ctl erase-all-mod-data 360 352
+12-31 12:56:40.198  2552  2552 I SBRA-MOD: panel tab=Run
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: tap tab Run 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: tap tab Controls 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: tap tab Presets 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: tap tab Practice 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: tap tab Settings 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: panel bounds 0 0 0 0
+12-31 12:56:40.964  2552  2552 I SBRA-MOD: preview ready tab=Run button=true
+12-31 12:56:40.965  2552  2552 I SBRA-MOD: tap menu_button 671 49
+12-31 12:56:46.963  2971  2971 I SBRA-MOD: panel tab=Run
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: tap tab Run 120 154
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: tap tab Controls 240 154
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: tap tab Presets 360 154
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: tap tab Practice 480 154
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: tap tab Settings 600 154
+12-31 12:56:48.025  2971  2971 I SBRA-MOD: panel bounds 50 90 670 1190
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: preview ready tab=Run button=false
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap menu_button 671 49
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:56:48.026  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:56:48.027  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:56:48.027  2971  2971 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:56:48.027  2971  2971 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:57:02.824  2971  2971 I SBRA-MOD: panel tab=Run
+12-31 12:57:02.838  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:57:02.839  2971  2971 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:57:05.236  2971  2971 I SBRA-MOD: panel tab=Controls
+12-31 12:57:05.261  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:05.262  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:05.262  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:05.262  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:05.262  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:05.262  2971  2971 I SBRA-MOD: tap ctl show-run-timer 360 255
+12-31 12:57:05.263  2971  2971 I SBRA-MOD: tap ctl show-in-game-restart-button 360 287
+12-31 12:57:05.264  2971  2971 I SBRA-MOD: tap ctl src-button-visible-in-menus 360 319
+12-31 12:57:05.264  2971  2971 I SBRA-MOD: tap ctl disable-view-bobbing 360 420
+12-31 12:57:05.264  2971  2971 I SBRA-MOD: tap ctl unlock-frame-rate-240 360 452
+12-31 12:57:05.264  2971  2971 I SBRA-MOD: tap ctl disable-ads 360 484
+12-31 12:57:07.568  2971  2971 I SBRA-MOD: panel tab=Presets
+12-31 12:57:07.583  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:07.583  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:07.583  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:07.583  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:07.584  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:07.584  2971  2971 I SBRA-MOD: tap ctl capture-layout 216 283
+12-31 12:57:07.584  2971  2971 I SBRA-MOD: tap ctl save-json-preset 504 283
+12-31 12:57:07.584  2971  2971 I SBRA-MOD: tap ctl edit-item-positions 360 596
+12-31 12:57:09.959  2971  2971 I SBRA-MOD: panel tab=Practice
+12-31 12:57:09.992  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:09.999  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:10.002  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:10.002  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:10.002  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:10.002  2971  2971 I SBRA-MOD: tap ctl auto-restart-when-caught 360 255
+12-31 12:57:10.002  2971  2971 I SBRA-MOD: tap ctl restart-again-after-finishing 360 287
+12-31 12:57:12.472  2971  2971 I SBRA-MOD: panel tab=Settings
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl reset-button-positions 360 278
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl clear-best-time 360 315
+12-31 12:57:12.499  2971  2971 I SBRA-MOD: tap ctl erase-all-mod-data 360 352
+12-31 12:57:23.441  4317  4317 I SBRA-MOD: panel tab=Run
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap tab Run 400 114
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap tab Controls 520 114
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap tab Presets 640 114
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap tab Practice 760 114
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap tab Settings 880 114
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: panel bounds 330 50 950 669
+12-31 12:57:24.555  4317  4317 I SBRA-MOD: tap ctl run 400 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl controls 520 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl presets 640 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl practice 760 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl settings 880 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl restart-now 640 289
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: preview ready tab=Run button=false
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap menu_button 1231 49
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl run 400 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl controls 520 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl presets 640 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl practice 760 114
+12-31 12:57:24.556  4317  4317 I SBRA-MOD: tap ctl settings 880 114
+12-31 12:57:24.557  4317  4317 I SBRA-MOD: tap ctl restart-now 640 289
+12-31 12:57:24.557  4317  4317 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
+12-31 12:57:32.134  4461  4461 I SBRA-MOD: panel tab=Run
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: tap tab Run 120 154
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: tap tab Controls 240 154
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: tap tab Presets 360 154
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: tap tab Practice 480 154
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: tap tab Settings 600 154
+12-31 12:57:32.786  4461  4461 I SBRA-MOD: panel bounds 50 90 670 1190
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: preview ready tab=Run button=false
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap menu_button 671 49
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:57:32.787  4461  4461 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:57:39.917  4461  4461 I SBRA-MOD: panel tab=Run
+12-31 12:57:39.923  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:39.923  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:39.924  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:39.924  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:39.924  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:39.926  4461  4461 I SBRA-MOD: tap ctl restart-now 360 329
+12-31 12:57:39.926  4461  4461 I SBRA-MOD: tap ctl restart-with-this-preset 360 366
+12-31 12:57:42.401  4461  4461 I SBRA-MOD: panel tab=Controls
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl show-run-timer 360 255
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl show-in-game-restart-button 360 287
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl src-button-visible-in-menus 360 319
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl disable-view-bobbing 360 420
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl unlock-frame-rate-240 360 452
+12-31 12:57:42.429  4461  4461 I SBRA-MOD: tap ctl disable-ads 360 484
+12-31 12:57:44.892  4461  4461 I SBRA-MOD: panel tab=Presets
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl capture-layout 216 283
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl save-json-preset 504 283
+12-31 12:57:44.917  4461  4461 I SBRA-MOD: tap ctl edit-item-positions 360 596
+12-31 12:57:47.403  4461  4461 I SBRA-MOD: panel tab=Practice
+12-31 12:57:47.433  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:47.434  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:47.434  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:47.434  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:47.434  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:47.434  4461  4461 I SBRA-MOD: tap ctl auto-restart-when-caught 360 255
+12-31 12:57:47.435  4461  4461 I SBRA-MOD: tap ctl restart-again-after-finishing 360 287
+12-31 12:57:49.898  4461  4461 I SBRA-MOD: panel tab=Settings
+12-31 12:57:49.910  4461  4461 I SBRA-MOD: tap ctl run 120 154
+12-31 12:57:49.912  4461  4461 I SBRA-MOD: tap ctl controls 240 154
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl presets 360 154
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl practice 480 154
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl settings 600 154
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl reset-button-positions 360 278
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl clear-best-time 360 315
+12-31 12:57:49.913  4461  4461 I SBRA-MOD: tap ctl erase-all-mod-data 360 352

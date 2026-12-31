@@ -1,5 +1,5 @@
-tab:Run 120 154
-tab:Controls 240 154
-tab:Presets 360 154
-tab:Practice 480 154
-tab:Settings 600 154
+tab:Run 400 114
+tab:Controls 520 114
+tab:Presets 640 114
+tab:Practice 760 114
+tab:Settings 880 114
