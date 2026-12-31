@@ -1,0 +1,4 @@
+--------- beginning of main
+12-31 12:34:43.356  4463  4463 I SBRA-MOD: panel tab=Run
+12-31 12:34:43.398  4463  4463 I SBRA-MOD: overlay built screen=1280x720 density=1.0
+12-31 12:34:43.398  4463  4463 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false

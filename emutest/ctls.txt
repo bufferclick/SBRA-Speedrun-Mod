@@ -1,0 +1,7 @@
+ctl:run 97 166
+ctl:controls 228 166
+ctl:presets 359 166
+ctl:practice 490 166
+ctl:settings 622 166
+ctl:restart-now 360 341
+ctl:restart-with-this-preset 360 378

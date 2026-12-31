@@ -1,0 +1,39 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+Install command complete in 3600 ms
+install exit=0
+package:com.sbramobile.schoolboy.runaway

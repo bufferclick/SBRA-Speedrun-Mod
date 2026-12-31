@@ -1,0 +1,5 @@
+tab:Run 97 166
+tab:Controls 228 166
+tab:Presets 359 166
+tab:Practice 490 166
+tab:Settings 622 166
