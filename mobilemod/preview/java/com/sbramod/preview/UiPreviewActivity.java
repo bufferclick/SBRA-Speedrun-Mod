@@ -58,13 +58,12 @@ public class UiPreviewActivity extends Activity implements SpeedrunMenuPanel.Hos
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         panel = new SpeedrunMenuPanel(this, this);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.84f));
-        lp.gravity = Gravity.CENTER;
-        panel.setLayoutParams(lp);
+        panel.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.CENTER));
         panel.setVisibility(buttonOnly ? View.GONE : View.VISIBLE);
         root.addView(panel);
+        SpeedrunMenuPanel.fit(root, panel, 0.94f, 0.86f, 620f);
 
         circle = new MenuCircleButton(this);
         circle.setLabel("SRC");

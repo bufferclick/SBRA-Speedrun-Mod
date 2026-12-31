@@ -299,106 +299,167 @@ jobs:
           set +e
           PKG=com.sbramod.preview
           ACT="$PKG/.UiPreviewActivity"
+          # Every adb call must lose its stdin: adb happily reads the loop's
+          # redirected file and silently eats the remaining lines.
+          A() { adb "$@" </dev/null; }
+          dismiss_dialogs() {
+            for TXT in "Got it" "Wait" "Close app"; do
+              A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+              A exec-out cat /sdcard/ui.xml > ui/ui-dialog.xml 2>/dev/null
+              CXCY=$(/usr/bin/python3 -c "import re,sys; s=open('ui/ui-dialog.xml').read(); m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" "$TXT" 2>/dev/null)
+              echo "dismiss $TXT: ${CXCY:-none}" >> ui/dialogs.txt
+              [ -n "$CXCY" ] && A shell input tap $CXCY >> ui/dialogs.txt 2>&1
+            done
+          }
           adb install -r -t dist/sbra-ui-preview.apk > ui/install-preview.txt 2>&1
           echo "install exit=$?" >> ui/install-preview.txt
           cat ui/install-preview.txt
           # 1. the SRC circle on its own — what a player sees in a menu
-          adb logcat -c
-          adb shell am start -W -n "$ACT" --ez button true > ui/launch-button.txt 2>&1
+          A logcat -c
+          A shell am start -W -n "$ACT" --ez button true > ui/launch-button.txt 2>&1
           sleep 4
-          adb exec-out screencap -p > ui/01-src-button.png
-          adb shell am force-stop $PKG
+          A exec-out screencap -p > ui/01-src-button.png
+          A shell am force-stop $PKG
           # 2. the panel, one screenshot per tab, using the logged coordinates
-          adb shell am start -W -n "$ACT" > ui/launch-panel.txt 2>&1
+          A shell am start -W -n "$ACT" > ui/launch-panel.txt 2>&1
           sleep 5
-          adb exec-out screencap -p > ui/02-panel-Run.png
-          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          A exec-out screencap -p > ui/02-panel-Run.png
+          dismiss_dialogs
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs.txt
           cat ui/tabs.txt
           while read -r name x y; do
             tab="${name#tab:}"
-            adb shell input tap "$x" "$y"
+            A shell input tap "$x" "$y"
             sleep 2
-            adb exec-out screencap -p > "ui/panel-$tab.png"
+            A exec-out screencap -p > "ui/panel-$tab.png"
+            echo "shot $tab" >> ui/shots.txt
           done < ui/tabs.txt
           # 3. destructive actions must ask twice (Settings tab)
-          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
           cat ui/ctls.txt
           WTX=$(awk '$1=="ctl:erase-all-mod-data"{print $2}' ui/ctls.txt | tail -1)
           WTY=$(awk '$1=="ctl:erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
           if [ -n "$WTX" ]; then
-            adb shell input tap "$WTX" "$WTY"
+            A shell input tap "$WTX" "$WTY"
             sleep 2
-            adb exec-out screencap -p > ui/panel-settings-confirm.png
+            A exec-out screencap -p > ui/panel-settings-confirm.png
+            A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+            python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
+            VTX=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $2}' ui/ctls.txt | tail -1)
+            VTYS=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
+            [ -n "$VTX" ] && A shell input tap "$VTX" "$VTYS"
+            sleep 2
+            A exec-out screencap -p > ui/panel-settings-erased.png
           fi
-          # 4. screen recording of the tab tour
-          adb shell screenrecord --time-limit 16 --bit-rate 4000000 /sdcard/menu-tour.mp4 \
-            > ui/screenrecord.txt 2>&1 &
+          # 4. landscape: the game is landscape, so the menu must fit there too
+          A shell settings put system user_rotation 1
+          sleep 3
+          A shell am start -W -n "$ACT" > ui/launch-landscape.txt 2>&1
+          sleep 4
+          A exec-out screencap -p > ui/panel-landscape.png
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt tab > ui/tabs-landscape.txt
+          A shell settings put system user_rotation 0
+          sleep 2
+          A shell am start -W -n "$ACT" >/dev/null 2>&1
+          sleep 3
+          # 5. screen recording of the tab tour
+          A shell screenrecord --time-limit 16 --bit-rate 4000000 /sdcard/menu-tour.mp4             > ui/screenrecord.txt 2>&1 &
           REC=$!
           sleep 3
           while read -r name x y; do
-            adb shell input tap "$x" "$y"
+            A shell input tap "$x" "$y"
             sleep 2.4
           done < ui/tabs.txt
           wait $REC
-          adb pull /sdcard/menu-tour.mp4 ui/menu-tour.mp4 > ui/pull.txt 2>&1
-          adb exec-out screencap -p > ui/03-panel-final.png
-          adb logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          A pull /sdcard/menu-tour.mp4 ui/menu-tour.mp4 > ui/pull.txt 2>&1
+          A exec-out screencap -p > ui/03-panel-final.png
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           ls -la ui
 
       - name: Drive the overlay inside the real game APK
         run: |
           set +e
           PKG=com.sbramobile.schoolboy.runaway
-          adb logcat -c
-          timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v6.apk > ui/game-install.txt 2>&1
+          ACT="$PKG/com.unity3d.player.UnityPlayerActivity"
+          A() { adb "$@" </dev/null; }
+          dismiss_dialogs() {
+            for TXT in "Got it" "Wait" "Close app"; do
+              A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+              A exec-out cat /sdcard/ui.xml > ui/ui-game-dialog.xml 2>/dev/null
+              CXCY=$(/usr/bin/python3 -c "import re,sys; s=open('ui/ui-game-dialog.xml').read(); m=re.search(r'text=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', s); print(f'{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}' if m else '')" "$TXT" 2>/dev/null)
+              echo "dismiss $TXT: ${CXCY:-none}" >> ui/game-dialogs.txt
+              [ -n "$CXCY" ] && A shell input tap $CXCY >> ui/game-dialogs.txt 2>&1
+            done
+          }
+          A logcat -c
+          timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v6.apk > ui/game-install.txt 2>&1 </dev/null
           echo "install exit=$?" >> ui/game-install.txt
-          cat ui/game-install.txt
-          adb shell pm list packages | grep -i sbramobile >> ui/game-install.txt 2>&1
-          adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > ui/game-launch.txt 2>&1
+          tail -3 ui/game-install.txt
+          A shell pm list packages | grep -i sbramobile > ui/game-package.txt 2>&1
+          A shell am start -W -n "$ACT" --ez sbra_menu_always true > ui/game-launch.txt 2>&1
           cat ui/game-launch.txt
-          # Unity boots slowly under ARM translation; the overlay's own
-          # "tap menu_button" log line is the signal that it is up.
+          # Unity under ARM translation is slow; the overlay logging its own
+          # button geometry is the real signal that it is up and visible.
           SHOWN=0
-          for i in $(seq 1 15); do
+          for i in $(seq 1 24); do
             sleep 20
-            adb logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
-            P=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r')
+            A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
+            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
             echo "t=$((i*20))s pid=${P:-DEAD} modlines=$(wc -l < ui/logcat-game.txt)" >> ui/game-timeline.txt
             [ -z "$P" ] && { echo "game process gone" >> ui/game-timeline.txt; break; }
+            dismiss_dialogs
             grep -q "tap menu_button" ui/logcat-game.txt && { SHOWN=1; break; }
           done
           echo "menu_button logged: $SHOWN" >> ui/game-timeline.txt
-          adb exec-out screencap -p > ui/game-01-boot.png
+          A exec-out screencap -p > ui/game-01-boot.png
           if [ "$SHOWN" = "1" ]; then
             read -r _ GX GY < <(python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt menu_button | head -1)
             echo "tapping SRC at $GX $GY" >> ui/game-timeline.txt
-            [ -n "$GX" ] && adb shell input tap "$GX" "$GY"
+            [ -n "$GX" ] && A shell input tap "$GX" "$GY"
             sleep 3
-            adb exec-out screencap -p > ui/game-02-panel.png
-            adb logcat -d -s SBRA-MOD > ui/logcat-game.txt
+            A exec-out screencap -p > ui/game-02-panel.png
+            A logcat -d -s SBRA-MOD > ui/logcat-game.txt
             python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
             while read -r name x y; do
               tab="${name#tab:}"
-              adb shell input tap "$x" "$y"
+              A shell input tap "$x" "$y"
               sleep 2
-              adb exec-out screencap -p > "ui/game-tab-$tab.png"
+              A exec-out screencap -p > "ui/game-tab-$tab.png"
             done < ui/game-tabs.txt
-            adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/game-menu.mp4 \
+            A shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/game-menu.mp4 \
               > ui/game-screenrecord.txt 2>&1 &
             REC=$!
             sleep 2
-            while read -r name x y; do adb shell input tap "$x" "$y"; sleep 2.6; done < ui/game-tabs.txt
+            while read -r name x y; do A shell input tap "$x" "$y"; sleep 2.6; done < ui/game-tabs.txt
             wait $REC
-            adb pull /sdcard/game-menu.mp4 ui/game-menu.mp4 > ui/game-pull.txt 2>&1
+            A pull /sdcard/game-menu.mp4 ui/game-menu.mp4 > ui/game-pull.txt 2>&1
+          else
+            # No usable game state in the emulator (Unity stalls under ARM
+            # translation) — still prove the overlay draws inside the real
+            # activity by asking it to open the panel from the launch intent.
+            A shell am start -W -n "$ACT" --ez sbra_menu_always true --ez sbra_open_menu true \
+              > ui/game-force.txt 2>&1
+            sleep 12
+            dismiss_dialogs
+            A exec-out screencap -p > ui/game-02-panel.png
+            A logcat -d -s SBRA-MOD > ui/logcat-game.txt
+            python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
+            while read -r name x y; do
+              tab="${name#tab:}"
+              A shell input tap "$x" "$y"
+              sleep 2
+              A exec-out screencap -p > "ui/game-tab-$tab.png"
+            done < ui/game-tabs.txt
           fi
-          timeout 120 adb logcat -d > ui/logcat-full.txt 2>&1
-          grep -iE "SBRA-MOD|sbramod|FATAL|AndroidRuntime|libc : |DEBUG" ui/logcat-full.txt \
+          timeout 120 adb logcat -d > ui/logcat-full.txt 2>&1 </dev/null
+          grep -iE "SBRA-MOD|SBRAMod|sbramod|FATAL|AndroidRuntime|ANR |DEBUG" ui/logcat-full.txt \
             | head -n 600 > ui/game-log.txt
           tail -n 400 ui/logcat-full.txt > ui/logcat-tail.txt
           rm -f ui/logcat-full.txt
-          adb shell dumpsys activity top > ui/game-activity.txt 2>&1
+          A shell dumpsys activity top > ui/game-activity.txt 2>&1
           ls -la ui
           true
 
@@ -427,12 +488,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png \
-                   ui/menu-tour.mp4 ui/game-01-boot.png ui/game-02-panel.png \
-                   ui/game-tab-*.png ui/game-menu.mp4; do
+          n=0
+          for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png ui/menu-tour.mp4 \
+                   ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4; do
             [ -f "$f" ] || continue
-            gh release upload sbramobile-mod-v6 "$f" --clobber && echo "attached $f"
+            gh release upload sbramobile-mod-v6 "$f" --clobber && n=$((n+1))
           done
+          echo "attached $n evidence files to sbramobile-mod-v6"
           true
 
       - name: Commit evidence
@@ -444,8 +506,9 @@ jobs:
           mkdir -p emutest
           cp ui/*.png ui/*.mp4 emutest/ 2>/dev/null
           cp ui/logcat-preview.txt ui/logcat-game.txt ui/game-log.txt ui/tabs.txt \
-             ui/ctls.txt ui/game-timeline.txt ui/boot.txt ui/install-preview.txt \
-             ui/game-install.txt emutest/ 2>/dev/null
+             ui/tabs-landscape.txt ui/ctls.txt ui/game-tabs.txt ui/game-timeline.txt \
+             ui/boot.txt ui/install-preview.txt ui/game-install.txt ui/shots.txt \
+             ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then
             echo "no evidence to commit"

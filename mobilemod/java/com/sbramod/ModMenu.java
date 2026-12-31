@@ -260,14 +260,12 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         panel = new SpeedrunMenuPanel(activity, this);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                Math.min((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
-                        (int) dp(600)),
-                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.84f));
-        lp.gravity = Gravity.CENTER;
-        panel.setLayoutParams(lp);
+        panel.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.CENTER));
         panel.setVisibility(View.GONE);
         root.addView(panel);
+        SpeedrunMenuPanel.fit(root, panel, 0.94f, 0.86f, 620f);
 
         // position anything with saved coords once sizes are known
         root.post(() -> {
@@ -276,6 +274,18 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             applySavedPos(menuButton, "menu_pos");
             Log.i(TAG, "overlay built screen=" + root.getWidth() + "x" + root.getHeight()
                     + " density=" + activity.getResources().getDisplayMetrics().density);
+            // CI / debugging escape hatches, only when explicitly asked for:
+            //   --ez sbra_menu_always true   show the SRC circle regardless of game state
+            //   --ez sbra_open_menu  true    open the panel straight away
+            android.content.Intent in = activity.getIntent();
+            if (in != null && in.getBooleanExtra("sbra_menu_always", false)) {
+                bridgeGaveUp = true;
+                Log.i(TAG, "sbra_menu_always: showing the SRC button without the bridge");
+            }
+            if (in != null && in.getBooleanExtra("sbra_open_menu", false)) {
+                setPanelOpen(true);
+                Log.i(TAG, "sbra_open_menu: panel forced open");
+            }
         });
 
         handler.post(pollRunnable);

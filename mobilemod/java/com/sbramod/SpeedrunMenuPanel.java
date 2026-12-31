@@ -756,4 +756,32 @@ public class SpeedrunMenuPanel extends LinearLayout {
     void setRunningTime(String text) {
         if (runTime != null) runTime.setText(text);
     }
+
+    /**
+     * Size a child to a fraction of its host and keep it centred. Re-applied on
+     * every re-layout, so rotating the phone (the game is landscape, the AVD is
+     * portrait) cannot leave the panel taller than the screen.
+     */
+    public static void fit(final ViewGroup host, final View child,
+                           final float widthRatio, final float heightRatio, final float maxWidthDp) {
+        Runnable apply = () -> {
+            int w = host.getWidth();
+            int h = host.getHeight();
+            if (w <= 0 || h <= 0) return;
+            ViewGroup.LayoutParams raw = child.getLayoutParams();
+            if (!(raw instanceof FrameLayout.LayoutParams)) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+            float density = host.getContext().getResources().getDisplayMetrics().density;
+            int pw = Math.min((int) (w * widthRatio), (int) (maxWidthDp * density));
+            int ph = (int) (h * heightRatio);
+            if (lp.width != pw || lp.height != ph) {
+                lp.width = pw;
+                lp.height = ph;
+                lp.gravity = Gravity.CENTER;
+                child.setLayoutParams(lp);
+            }
+        };
+        host.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> apply.run());
+        host.post(apply);
+    }
 }
