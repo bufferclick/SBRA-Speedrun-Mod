@@ -1,3 +1,3 @@
-t=3s pid=4916
-t=6s pid=DEAD
+t=1s pid=4928
+t=2s pid=DEAD
 shots=1

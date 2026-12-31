@@ -1,21 +1,21 @@
 --------- beginning of main
-12-31 13:13:31.779  4916  4916 I SBRA-MOD: panel tab=Run
-12-31 13:13:31.792  4916  4916 I SBRA-MOD: overlay built screen=1280x720 density=1.0
-12-31 13:13:31.792  4916  4916 I SBRA-MOD: sbra_menu_always: showing the SRC button without the bridge
-12-31 13:13:31.792  4916  4916 I SBRA-MOD: panel open tab=Run
-12-31 13:13:31.793  4916  4916 I SBRA-MOD: sbra_open_menu: panel forced open
-12-31 13:13:31.793  4916  4916 I SBRA-MOD: menu_button hidden (menu=false pause=false ingame=false)
-12-31 13:13:31.793  4916  4916 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: tap tab Run 400 114
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: tap tab Controls 520 114
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: tap tab Presets 640 114
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: tap tab Practice 760 114
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: tap tab Settings 880 114
-12-31 13:13:32.014  4916  4916 I SBRA-MOD: panel bounds 330 50 950 669
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl run 400 114
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl controls 520 114
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl presets 640 114
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl practice 760 114
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl settings 880 114
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl restart-now 640 289
-12-31 13:13:32.015  4916  4916 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
+12-31 13:28:37.384  4928  4928 I SBRA-MOD: panel tab=Run
+12-31 13:28:37.401  4928  4928 I SBRA-MOD: overlay built screen=1280x720 density=1.0
+12-31 13:28:37.401  4928  4928 I SBRA-MOD: sbra_menu_always: showing the SRC button without the bridge
+12-31 13:28:37.401  4928  4928 I SBRA-MOD: panel open tab=Run
+12-31 13:28:37.401  4928  4928 I SBRA-MOD: sbra_open_menu: panel forced open
+12-31 13:28:37.401  4928  4928 I SBRA-MOD: menu_button hidden (menu=false pause=false ingame=false)
+12-31 13:28:37.403  4928  4928 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Run 400 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Controls 520 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Presets 640 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Practice 760 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Settings 880 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: panel bounds 330 50 950 669
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl run 400 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl controls 520 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl presets 640 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl practice 760 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl settings 880 114
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl restart-now 640 289
+12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
