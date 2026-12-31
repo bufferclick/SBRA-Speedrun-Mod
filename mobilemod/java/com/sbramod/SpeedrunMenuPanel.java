@@ -309,7 +309,8 @@ public class SpeedrunMenuPanel extends LinearLayout {
         btnRow.addView(capture, PcStyle.fill(1f));
         btnRow.addView(save, PcStyle.fill(1f));
 
-        presetStatus = PcStyle.note(card, "Same JSON format as the PC presets.");
+        presetStatus = PcStyle.note(ctx, "Same JSON format as the PC presets.");
+        card.addView(presetStatus);
 
         LinearLayout editor = PcStyle.card(body, ctx, "Preset editor");
         presetNameField = PcStyle.field(ctx, "Preset name", 13f, false);
