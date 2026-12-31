@@ -561,6 +561,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
+          # gh release upload never deletes, so media from earlier runs sticks
+          # around — and the stale game-*.png files from before the focus fix were
+          # screenshots of the launcher, i.e. exactly the misleading evidence this
+          # release is trying not to ship. Purge the image/video assets (never the
+          # APKs) and re-attach only what this run actually captured.
+          gh release view sbramobile-mod-v6 --json assets --jq '.assets[].name' \
+            | grep -Ei '\.(png|mp4|jpg)$' > stale-assets.txt
+          while read -r NAME <&3; do
+            [ -n "$NAME" ] && gh release delete-asset sbramobile-mod-v6 "$NAME"
+          done 3< stale-assets.txt
           n=0
           for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png ui/menu-tour.mp4 \
                    ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4 \
