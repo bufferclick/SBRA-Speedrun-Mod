@@ -375,8 +375,9 @@ jobs:
             # (left 20% of the row = the square, excluding the bright label text).
             # A checked box is a SOLID white square; before the fix it painted the
             # same near-black as an unchecked one.
-            R=$(grep -m1 "rect ctl overlay:Disable view bobbing " ui/logcat-preview.txt \
-                 | awk '{print $(NF-3), $(NF-2), $(NF-1), $NF}' | tail -1)
+            R=$(for N in disable-view-bobbing show-run-timer; do \
+                  grep -m1 "rect ctl $N " ui/logcat-preview.txt \
+                   | awk '{print $(NF-3), $(NF-2), $(NF-1), $NF}' | tail -1; done | head -1)
             if [ -n "$R" ]; then
               set -- $R
               echo "box off:  $(python3 mobilemod/pipeline/png_probe.py ui/panel-Controls.png $1 $2 $3 $4 0.2)" >> ui/toggle-proof.txt
