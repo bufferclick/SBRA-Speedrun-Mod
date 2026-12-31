@@ -295,16 +295,15 @@ public final class PcStyle {
             mark.setStrokeJoin(Paint.Join.ROUND);
         }
 
+        /**
+         * Without this the framework never forwards the checked state (Drawable
+         * reports itself as state-less by default), so a toggle created already
+         * switched-on would still paint an empty box.
+         */
         @Override
-        public void setAlpha(int alpha) { box.setAlpha(alpha); mark.setAlpha(alpha); }
-
-        @Override
-        public void setColorFilter(android.graphics.ColorFilter cf) {
-            box.setColorFilter(cf); mark.setColorFilter(cf);
+        public boolean isStateful() {
+            return true;
         }
-
-        @Override
-        public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
 
         @Override
         protected boolean onStateChange(int[] stateSet) {
@@ -319,6 +318,17 @@ public final class PcStyle {
             }
             return false;
         }
+
+        @Override
+        public void setAlpha(int alpha) { box.setAlpha(alpha); mark.setAlpha(alpha); }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter cf) {
+            box.setColorFilter(cf); mark.setColorFilter(cf);
+        }
+
+        @Override
+        public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
 
         @Override
         public int getIntrinsicWidth() { return (int) (size + stroke * 2); }
