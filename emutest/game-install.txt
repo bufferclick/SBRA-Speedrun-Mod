@@ -16,24 +16,5 @@ ess
 ess
 ess
 ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-ess
-Install command complete in 3600 ms
+Install command complete in 1692 ms
 install exit=0
-package:com.sbramobile.schoolboy.runaway
