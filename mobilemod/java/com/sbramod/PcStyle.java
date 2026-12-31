@@ -195,6 +195,10 @@ public final class PcStyle {
         SquareBoxDrawable box = new SquareBoxDrawable(c);
         cb.setButtonDrawable(box);
         cb.setTag(box);
+        // Set the box before the button: a bare Drawable is not reliably pushed
+        // a checked state by CompoundButton (isStateful() alone was not enough
+        // on API 35 — every toggle painted an empty box), so drive it directly.
+        box.setChecked(checked);
         cb.setChecked(checked);
         cb.setPadding((int) dp(c, 32f), (int) dp(c, 6f), 0, (int) dp(c, 6f));
         cb.setMinHeight(0);
@@ -214,6 +218,7 @@ public final class PcStyle {
             if (box != null) box.setChecked(isChecked);
             v.refreshDrawableState();
             if (prefs != null) prefs.edit().putBoolean(key, isChecked).apply();
+            android.util.Log.i("SBRA-MOD", "toggle " + key + "=" + isChecked);
             if (onChange != null) onChange.onChecked(isChecked);
         });
         LinearLayout.LayoutParams lp = wrap();

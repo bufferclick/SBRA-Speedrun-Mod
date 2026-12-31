@@ -335,18 +335,37 @@ jobs:
             A exec-out screencap -p > "ui/panel-$tab.png"
             echo "shot $tab" >> ui/shots.txt
           done < ui/tabs.txt
-          # 3. a ticked box must look different from an unticked one
+          # 3. controls: a ticked box must look different from an unticked one
+          CX=$(awk '$1=="tab:Controls"{print $2}' ui/tabs.txt | tail -1)
+          CY=$(awk '$1=="tab:Controls"{print $3}' ui/tabs.txt | tail -1)
+          [ -n "$CX" ] && A shell input tap "$CX" "$CY"
+          sleep 2
+          A exec-out screencap -p > ui/panel-Controls.png
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
           TBX=$(awk '$1=="ctl:disable-view-bobbing"{print $2}' ui/ctls.txt | tail -1)
           TBY=$(awk '$1=="ctl:disable-view-bobbing"{print $3}' ui/ctls.txt | tail -1)
           if [ -n "$TBX" ]; then
             A shell input tap "$TBX" "$TBY"
             sleep 2
             A exec-out screencap -p > ui/panel-controls-ticked.png
+            A logcat -d -s SBRA-MOD | grep "toggle no_bob" | tail -1 > ui/toggle-proof.txt
+            M1=$(md5sum ui/panel-Controls.png | cut -d" " -f1)
+            M2=$(md5sum ui/panel-controls-ticked.png | cut -d" " -f1)
+            if [ "$M1" = "$M2" ]; then
+              echo "FAIL: the tick did not change a single pixel" >> ui/toggle-proof.txt
+            else
+              echo "PASS: screenshots differ, the box repaints" >> ui/toggle-proof.txt
+            fi
+            echo "before=$M1 after=$M2" >> ui/toggle-proof.txt
             A shell input tap "$TBX" "$TBY"
             sleep 1
           fi
           # 4. destructive actions must ask twice (Settings tab)
-          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
+          SX=$(awk '$1=="tab:Settings"{print $2}' ui/tabs.txt | tail -1)
+          SY=$(awk '$1=="tab:Settings"{print $3}' ui/tabs.txt | tail -1)
+          [ -n "$SX" ] && A shell input tap "$SX" "$SY"
+          sleep 2
           A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
           cat ui/ctls.txt
@@ -359,8 +378,8 @@ jobs:
             A logcat -d -s SBRA-MOD > ui/logcat-preview.txt
             python3 mobilemod/pipeline/parse_taps.py ui/logcat-preview.txt ctl > ui/ctls.txt
             VTX=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $2}' ui/ctls.txt | tail -1)
-            VTYS=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
-            [ -n "$VTX" ] && A shell input tap "$VTX" "$VTYS"
+            VTY=$(awk '$1=="ctl:tap-again-erase-all-mod-data"{print $3}' ui/ctls.txt | tail -1)
+            [ -n "$VTX" ] && A shell input tap "$VTX" "$VTY"
             sleep 2
             A exec-out screencap -p > ui/panel-settings-erased.png
           fi
@@ -512,7 +531,8 @@ jobs:
           cp ui/logcat-preview.txt ui/logcat-game.txt ui/game-log.txt ui/tabs.txt \
              ui/tabs-landscape.txt ui/ctls.txt ui/game-tabs.txt ui/game-timeline.txt \
              ui/boot.txt ui/install-preview.txt ui/game-install.txt ui/shots.txt \
-             ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt emutest/ 2>/dev/null
+             ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt ui/toggle-proof.txt \
+             ui/game-death.txt ui/dropbox-tail.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then
             echo "no evidence to commit"
