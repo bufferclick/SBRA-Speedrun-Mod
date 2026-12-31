@@ -1,3 +1,4 @@
-12-31 13:27:52.288  3535  3535 I SBRA-MOD: toggle no_bob=true
+12-31 13:40:33.898  3602  3602 I SBRA-MOD: toggle no_bob=true
 PASS: screenshots differ, the box repaints
-before=410f2e85126fc06966e2e2186615a55c after=4485fadc756602701462435883ef9ca6
+before=bc0fd0e1fd03d64df1e81790b3503773 after=2030d1d4f310cbea03c1c5cf6dc97c9d
+NO-RECT: the panel did not log the row bounds

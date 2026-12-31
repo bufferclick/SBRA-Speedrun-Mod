@@ -1,0 +1,14 @@
+ui/01-src-button.png <-   mCurrentFocus=Window{948966a u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/02-panel-Run.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Run.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Controls.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Presets.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Practice.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Settings.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-Controls.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-controls-ticked.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-settings-confirm.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-settings-erased.png <-   mCurrentFocus=Window{232dd78 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/panel-landscape.png <-   mCurrentFocus=Window{9b1d8ef u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/03-panel-final.png <-   mCurrentFocus=Window{9d52e8 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity}
+ui/game-live-1.png <-   mCurrentFocus=Window{9c50e30 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}

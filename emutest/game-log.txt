@@ -1,28 +1,33 @@
-12-31 13:28:32.718   580  1057 W InputManager-JNI: Input channel object '5f18832 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity (client)' was disposed without first being removed with the input manager!
-12-31 13:28:32.735   580   607 W ActivityTaskManager: Unable to send transaction to client proc com.sbramod.preview: no app thread
-12-31 13:28:32.792   580   603 V WindowManager: Sent Transition (#31) createdAt=12-31 13:28:32.655 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.sbramod.preview/.UiPreviewActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.sbramod.preview/com.sbramod.preview.UiPreviewActivity} numActivities=0 lastActiveTime=94910 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{55451cd Task{68216e9 #11 type=standard A=10209:com.sbramod.preview}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 31 }
-12-31 13:28:32.792   580   603 V WindowManager:         {WCT{RemoteToken{55451cd Task{68216e9 #11 type=standard A=10209:com.sbramod.preview}}} m=CLOSE f=NONE leash=Surface(name=Task=11)/@0x2c340f7 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0 taskParent=-1},
-12-31 13:28:32.823   580  1091 W WindowManager: Exception thrown during dispatchAppVisibility Window{5f18832 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity EXITING}
-12-31 13:28:37.282  4928  4928 D nativeloader: Load /data/app/~~t0ZAf_y_eBotrUEgrYPthQ==/com.sbramobile.schoolboy.runaway-IX8PqpMdAH8gq0Mtm8EgQg==/lib/arm64/libsbramod.so using ns clns-7 from class loader (caller=/data/app/~~t0ZAf_y_eBotrUEgrYPthQ==/com.sbramobile.schoolboy.runaway-IX8PqpMdAH8gq0Mtm8EgQg==/base.apk!classes4.dex): ok
-12-31 13:28:37.384  4928  4928 I SBRA-MOD: panel tab=Run
-12-31 13:28:37.401  4928  4928 I SBRA-MOD: overlay built screen=1280x720 density=1.0
-12-31 13:28:37.401  4928  4928 I SBRA-MOD: sbra_menu_always: showing the SRC button without the bridge
-12-31 13:28:37.401  4928  4928 I SBRA-MOD: panel open tab=Run
-12-31 13:28:37.401  4928  4928 I SBRA-MOD: sbra_open_menu: panel forced open
-12-31 13:28:37.401  4928  4928 I SBRA-MOD: menu_button hidden (menu=false pause=false ingame=false)
-12-31 13:28:37.403  4928  4928 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Run 400 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Controls 520 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Presets 640 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Practice 760 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap tab Settings 880 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: panel bounds 330 50 950 669
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl run 400 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl controls 520 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl presets 640 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl practice 760 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl settings 880 114
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl restart-now 640 289
-12-31 13:28:37.449  4928  4928 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
-12-31 13:28:40.465  4928  4928 I SBRAMod : resolved GameManager=0x7d9ac143e830 SessionManager=0x7d9ac13dada0
-12-31 13:28:43.571   969   986 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~2RjW0mB6SFe9zIo0oprK5w==/com.sbramod.preview-F08WUCArNcwnRhw8r61yVg==/base.apk' with 2 weak references
+12-31 13:41:15.900   582   603 V WindowManager: Sent Transition (#29) createdAt=12-31 13:41:15.779 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.sbramod.preview/.UiPreviewActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.sbramod.preview/com.sbramod.preview.UiPreviewActivity} numActivities=0 lastActiveTime=103106 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a7ae1b Task{2b166e9 #11 type=standard A=10209:com.sbramod.preview}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 29 }
+12-31 13:41:15.901   582   603 V WindowManager:         {WCT{RemoteToken{a7ae1b Task{2b166e9 #11 type=standard A=10209:com.sbramod.preview}}} m=CLOSE f=NONE leash=Surface(name=Task=11)/@0x2f4dc59 sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0 taskParent=-1},
+12-31 13:41:15.920   582  1055 W WindowManager: Exception thrown during dispatchAppVisibility Window{9d52e8 u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity EXITING}
+12-31 13:41:19.593   972   982 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~n5uMPyp1llCB7_0GoL7LWg==/com.sbramod.preview-DpZ9t1oGxABkO4HpJWDTIQ==/base.apk' with 2 weak references
+12-31 13:41:20.427  5019  5019 D nativeloader: Load /data/app/~~tFy7ilQ8FMlZ9vxmMnKSWA==/com.sbramobile.schoolboy.runaway-W3JGBXS7mtRMgyL-GVvc3g==/lib/arm64/libsbramod.so using ns clns-7 from class loader (caller=/data/app/~~tFy7ilQ8FMlZ9vxmMnKSWA==/com.sbramobile.schoolboy.runaway-W3JGBXS7mtRMgyL-GVvc3g==/base.apk!classes4.dex): ok
+12-31 13:41:20.636  5019  5019 I SBRA-MOD: panel tab=Run
+12-31 13:41:20.657  5019  5019 I SBRA-MOD: overlay built screen=1280x720 density=1.0
+12-31 13:41:20.657  5019  5019 I SBRA-MOD: sbra_menu_always: showing the SRC button without the bridge
+12-31 13:41:20.658  5019  5019 I SBRA-MOD: panel open tab=Run
+12-31 13:41:20.658  5019  5019 I SBRA-MOD: sbra_open_menu: panel forced open
+12-31 13:41:20.659  5019  5019 I SBRA-MOD: menu_button hidden (menu=false pause=false ingame=false)
+12-31 13:41:20.660  5019  5019 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap tab Run 400 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap tab Controls 520 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap tab Presets 640 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap tab Practice 760 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap tab Settings 880 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: panel bounds 330 50 950 669
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: tap ctl run 400 114
+12-31 13:41:20.679  5019  5019 I SBRA-MOD: rect ctl run 342 100 458 129
+12-31 13:41:20.680  5019  5019 I SBRA-MOD: tap ctl controls 520 114
+12-31 13:41:20.680  5019  5019 I SBRA-MOD: rect ctl controls 462 100 578 129
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: tap ctl presets 640 114
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: rect ctl presets 582 100 698 129
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: tap ctl practice 760 114
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: rect ctl practice 702 100 818 129
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: tap ctl settings 880 114
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: rect ctl settings 822 100 938 129
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: tap ctl restart-now 640 289
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: rect ctl restart-now 352 273 928 305
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: tap ctl restart-with-this-preset 640 326
+12-31 13:41:20.683  5019  5019 I SBRA-MOD: rect ctl restart-with-this-preset 352 311 928 342
+12-31 13:41:23.792  5019  5019 I SBRAMod : resolved GameManager=0x7d999143e830 SessionManager=0x7d99913dada0

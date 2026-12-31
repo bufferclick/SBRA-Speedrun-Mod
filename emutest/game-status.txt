@@ -1,0 +1,24 @@
+In-game screenshots taken: 0
+Unity under x86_64 ARM translation exits a few seconds after launch on this
+image, so the in-game frames may simply not exist. The overlay's own logcat is
+the proof that it runs inside the real activity:
+tap tab Run 400 114
+tap tab Controls 520 114
+tap tab Presets 640 114
+tap tab Practice 760 114
+tap tab Settings 880 114
+panel bounds 330 50 950 669
+tap ctl run 400 114
+rect ctl run 342 100 458 129
+tap ctl controls 520 114
+rect ctl controls 462 100 578 129
+tap ctl presets 640 114
+rect ctl presets 582 100 698 129
+tap ctl practice 760 114
+rect ctl practice 702 100 818 129
+tap ctl settings 880 114
+rect ctl settings 822 100 938 129
+tap ctl restart-now 640 289
+rect ctl restart-now 352 273 928 305
+tap ctl restart-with-this-preset 640 326
+rect ctl restart-with-this-preset 352 311 928 342
