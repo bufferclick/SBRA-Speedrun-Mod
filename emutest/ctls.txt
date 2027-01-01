@@ -9,9 +9,10 @@ ctl:show-run-timer 360 255
 ctl:show-in-game-restart-button 360 287
 ctl:src-button-visible-in-menus 360 319
 ctl:show-src-button-when-the-game-state-can-t-be-read 360 351
-ctl:disable-view-bobbing 360 478
-ctl:unlock-frame-rate-240 360 510
-ctl:disable-ads 360 542
+ctl:safe-mode-do-not-modify-the-game 360 478
+ctl:disable-view-bobbing 360 555
+ctl:unlock-frame-rate-240 360 587
+ctl:disable-ads 360 619
 ctl:capture-layout 216 283
 ctl:save-json-preset 504 283
 ctl:edit-item-positions 360 596

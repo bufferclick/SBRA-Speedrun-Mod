@@ -2,10 +2,5 @@ Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-ess
-ess
-ess
-ess
-ess
-Install command complete in 1324 ms
+Install command complete in 1517 ms
 install exit=0

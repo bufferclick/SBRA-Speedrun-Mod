@@ -1,6 +1,8 @@
 SRC circle shown by the real rule (no debug extra):
 1
+overlay built pid=4937
 overlay built screen=1280x720 density=1.0
 menu_button shown (menu=false pause=false ingame=false)
+no scene state after 6s (ready=true) — showing the SRC button regardless
 panel reached inside the game:
 VERDICT: PASS - the mod menu is visible in the game APK

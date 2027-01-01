@@ -1,21 +1,107 @@
-01-01 10:47:20.333   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#32) android.os.BinderProxy@70a3ec9@0
-01-01 10:47:21.460  1276  4936 W libc    : Access denied finding property "ro.incremental.enable"
-01-01 10:47:21.469  1424  4797 W libc    : Access denied finding property "ro.incremental.enable"
-01-01 10:47:21.777   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#33) android.os.BinderProxy@d7ffd3e@0
-01-01 10:47:21.894   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#34) android.os.BinderProxy@d8cebc5@0
-01-01 10:47:23.634  5020  5020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:47:23.644  5020  5020 I AndroidRuntime: Using default boot image
-01-01 10:47:23.644  5020  5020 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:47:23.850  5020  5020 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:47:24.879  5020  5020 D AndroidRuntime: Shutting down VM
-01-01 10:47:25.835  5047  5047 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:47:25.840  5047  5047 I AndroidRuntime: Using default boot image
-01-01 10:47:25.840  5047  5047 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:47:25.950  5047  5047 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:47:27.087  5047  5047 D AndroidRuntime: Shutting down VM
-01-01 10:47:28.097  5066  5066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:47:28.102  5066  5066 I AndroidRuntime: Using default boot image
-01-01 10:47:28.102  5066  5066 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:47:28.330  5066  5066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:47:29.222  4934  4934 E libsigchain: Setting SIGSEGV to SIG_DFL
-01-01 10:47:34.372  5066  5066 D AndroidRuntime: Shutting down VM
+01-01 15:59:43.808  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.866  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.882  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.883  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.888  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.888  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.888  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.905  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.906  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.906  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.934  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.934  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.935  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.935  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.935  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.935  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.944  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.944  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.944  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.944  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:43.944  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.017  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.017  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.017  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.017  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.023  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.024  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.041  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.051  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.051  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.051  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.051  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.051  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.052  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.052  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.052  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.052  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.052  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.062  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.062  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.062  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.062  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.102  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.102  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:44.102  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:45.084  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:45.085  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:45.087  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:45.190  1577  4840 W libc    : Access denied finding property "ro.incremental.enable"
+01-01 15:59:45.199  1289  4896 W libc    : Access denied finding property "ro.incremental.enable"
+01-01 15:59:45.611   972  1048 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#27) android.os.BinderProxy@5e05ab9@0
+01-01 15:59:45.837   972  1048 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#28) android.os.BinderProxy@18da999@0
+01-01 15:59:46.340  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:46.340  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:48.013  5006  5006 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 15:59:48.028  5006  5006 I AndroidRuntime: Using default boot image
+01-01 15:59:48.028  5006  5006 I AndroidRuntime: Leaving lock profiling enabled
+01-01 15:59:48.146  1596  2081 W SearchServiceCore: Abort, client detached.
+01-01 15:59:48.254  5006  5006 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 15:59:49.332  5006  5006 D AndroidRuntime: Shutting down VM
+01-01 15:59:50.547  5047  5047 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 15:59:50.551  5047  5047 I AndroidRuntime: Using default boot image
+01-01 15:59:50.551  5047  5047 I AndroidRuntime: Leaving lock profiling enabled
+01-01 15:59:50.662  5047  5047 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 15:59:51.822  5047  5047 D AndroidRuntime: Shutting down VM
+01-01 15:59:52.863  5066  5066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 15:59:52.872  5066  5066 I AndroidRuntime: Using default boot image
+01-01 15:59:52.875  5066  5066 I AndroidRuntime: Leaving lock profiling enabled
+01-01 15:59:53.002  5066  5066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 15:59:54.087  5066  5066 D AndroidRuntime: Shutting down VM
