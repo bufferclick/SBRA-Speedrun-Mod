@@ -91,7 +91,28 @@ The workflow boots an Android emulator (API 35, x86_64, 1280x720) in the same jo
 * `menu-tour.mp4` — screen recording of the whole tab tour.
 * `focus.txt` / `shots.txt` — which window had focus at each capture, and which shots were **skipped** because it did not. Screenshots of the launcher are never passed off as game frames.
 
-**The in-game frames are absent on purpose.** The mod does load inside the real APK — `logcat-game.txt` shows `resolved GameManager=… SessionManager=…`, the panel being built and every tab tap landing — but arm64 Unity under the emulator's `libndk_translation.so` dies about 2 seconds after launch on this image, before it paints a single frame (`game-timeline.txt`: `t=1s pid=4928`, `t=2s pid=DEAD`). Rather than ship a screenshot of the Android home screen as "proof", `game-status.txt` states the count (`In-game screenshots taken: 0`) and the logcat is committed as the evidence. On a real device the overlay is attached to the same activity the CI installs and boots; the UI itself is fully proven by the preview APK shots above.
+### Correction (b9): the earlier "Unity never paints a frame on this emulator" claim was wrong
+
+It came from a broken measurement — the test asked `pidof` once per second right
+after `am start`, which races the fork, so it printed `t=2s pid=DEAD` and I
+believed it. The probe now retries three times per tick, and with that fixed the
+same build was **alive at t=30 s with no fatal signal in the log**, and
+`game-live-1.png` shows the game actually rendering (its own `Huh!?` intro text
+and loading bar) **with the SRC circle drawn over it**. Survival, measured the same
+way for all three apks: `STOCK` 20 s, `CONTROL` 24 s, `MODDED b9` 30 s
+(`stock-timeline.txt`, `control-timeline.txt`, `modded-timeline.txt`).
+
+What that means for the crash you are seeing on your phone: the emulator cannot
+reproduce it. So b9 ships the two things that let you settle it without tooling:
+
+1. **Install b9 and try it.** Safe mode is on, which now means *zero* native
+   traffic — the library is not even loaded — so if b9 runs where b7/b8 closed,
+   the IL2CPP scene reads were what killed it.
+2. **Install `SBRA-Mobile-CONTROL.apk`** (same merged splits, same bundle id
+   `com.sbramobile.schoolboy.runaway`, same signature, **no mod inside at all**).
+   If that also goes loading screen → close, the repackaging is the problem, not
+   the mod, and the fix is a different install route rather than different code.
+   Uninstall it before installing the modded apk — they share a bundle id.
 
 ## Everything still in from v5
 
