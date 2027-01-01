@@ -1,0 +1,3 @@
+== b7 reachability ==
+PASS: SRC circle shown with an unreadable game state
+hidden-transition-lines=0

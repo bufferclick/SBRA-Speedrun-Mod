@@ -1,6 +1,6 @@
-12-31 14:04:58.175  3275  3275 I SBRA-MOD: toggle no_bob=true
+01-01 10:38:44.103  3678  3678 I SBRA-MOD: toggle no_bob=true
 PASS: screenshots differ, the box repaints
-before=f41e4b475117b76286f4b9d7ed363203 after=23e39b3abaa82c2ebcf5092fdbd9d8b7
+before=c9b72ef0a7fdf4247cafe5c61dbdca06 after=880423c687dad7e71c33c1f60548ed73
 box off:  bright=79 mid=247 dark=3124 mean=35.1 total=3450
 box on:   bright=310 mid=283 dark=2857 mean=50.0 total=3450
 PIXEL PASS: checked box has 310 bright pixels vs 79 unchecked

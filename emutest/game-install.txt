@@ -12,8 +12,5 @@ ess
 ess
 ess
 ess
-ess
-ess
-ess
-Install command complete in 2152 ms
+Install command complete in 1829 ms
 install exit=0

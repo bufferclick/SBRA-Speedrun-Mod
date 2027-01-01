@@ -3,4 +3,4 @@ shot Controls
 shot Presets
 shot Practice
 shot Settings
-ui/game-live-1.png skipped (focus:   mCurrentFocus=Window{ffb1e8 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity})
+ui/game-live-1.png skipped (focus:   mCurrentFocus=Window{d407cbc u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity})
