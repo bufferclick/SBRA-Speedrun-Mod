@@ -36,8 +36,10 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private static final String TAG = "SBRA-MOD";
 
     /** Keep in step with the PC companion plugin (pcmod/src/SpeedrunExtras.cs). */
-    private static final String MOD_VERSION = "3.3.0";
-    private static final int MOBILE_BUILD = 7;
+    // Read by the preview harness too: the header line is the player's "is my mod
+    // loaded, which build" indicator, so it must not be duplicated anywhere.
+    public static final String MOD_VERSION = "3.3.0";
+    public static final int MOBILE_BUILD = 7;
 
     // UI state bits returned by nativeGetUiState()
     private static final int BIT_MENU_MAIN = 1;
@@ -435,12 +437,14 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     }
 
     /** Log the SRC button centre in raw pixels so CI can tap it blind. */
-    private void logButtonBounds() {
-        if (menuButton == null || menuButton.getVisibility() != View.VISIBLE) return;
+    static void logButtonBounds() {
+        ModMenu self = instance;
+        if (self == null || self.menuButton == null || self.menuButton.getVisibility() != View.VISIBLE) return;
+        MenuCircleButton b = self.menuButton;
         int[] loc = new int[2];
-        menuButton.getLocationOnScreen(loc);
-        Log.i(TAG, "tap menu_button " + (loc[0] + menuButton.getWidth() / 2)
-                + " " + (loc[1] + menuButton.getHeight() / 2));
+        b.getLocationOnScreen(loc);
+        Log.i(TAG, "tap menu_button " + (loc[0] + b.getWidth() / 2)
+                + " " + (loc[1] + b.getHeight() / 2) + " size=" + b.getWidth());
     }
 
     private void setPanelOpen(boolean open) {
@@ -652,7 +656,9 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         if (showMenuButton != menuButtonShown) {
             menuButtonShown = showMenuButton;
             menuButton.setVisibility(showMenuButton ? View.VISIBLE : View.GONE);
-            if (showMenuButton) logButtonBounds();
+            // Log on the next layout pass: right here the view has just become
+            // visible and still reports 0x0, which made CI tap the top-left corner.
+            if (showMenuButton) menuButton.post(ModMenu::logButtonBounds);
             Log.i(TAG, "menu_button " + (showMenuButton ? "shown" : "hidden")
                     + " (menu=" + inMainMenu + " pause=" + pause + " ingame=" + inGame + ")");
         }

@@ -135,7 +135,8 @@ public class UiPreviewActivity extends Activity implements SpeedrunMenuPanel.Hos
 
     @Override
     public String versionLine() {
-        return "v3.3.0 · mobile b6 · preview (no native bridge)";
+        return "v" + com.sbramod.ModMenu.MOD_VERSION + " · mobile b" + com.sbramod.ModMenu.MOBILE_BUILD
+                + " · preview (no native bridge)";
     }
 
     @Override
