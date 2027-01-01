@@ -243,6 +243,7 @@ jobs:
           files: |
             dist/SBRA-Speedrun-Mod-Mobile-v7.apk
             dist/sbra-ui-preview.apk
+            dist/SBRA-Mobile-CONTROL.apk
           fail_on_unmatched_files: true
 
       - name: Hand the APKs to the emulator job
@@ -579,7 +580,7 @@ jobs:
           CTRL_ALIVE=0
           for i in $(seq 1 12); do
             sleep 2
-            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
+            P=$(A shell "for k in 1 2 3; do pidof $PKG && break; sleep 1; done" 2>/dev/null | grep -oE "[0-9]+" | head -1)
             echo "control t=$((i * 2))s pid=${P:-DEAD}" >> ui/control-timeline.txt
             if [ -n "$P" ]; then CTRL_ALIVE=$i; else break; fi
           done
@@ -618,7 +619,7 @@ jobs:
           SHOTS=0
           for i in $(seq 1 14); do
             sleep 1
-            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
+            P=$(A shell "for k in 1 2 3; do pidof $PKG && break; sleep 1; done" 2>/dev/null | grep -oE "[0-9]+" | head -1)
             echo "t=${i}s pid=${P:-DEAD}" >> ui/game-timeline.txt
             if [ -n "$P" ]; then
               dismiss_dialogs
@@ -703,6 +704,23 @@ jobs:
             wait $REC
             A pull /sdcard/game-menu.mp4 ui/game-menu.mp4 > ui/game-pull.txt 2>&1
           fi
+          # The modded apk gets the same survival measurement as the two controls;
+          # the previous loop used a single pidof, which races with the fork right
+          # after am start and reported 'died at t=1s' while the mod's own log showed
+          # the same pid alive ten seconds later. Never trust a one-shot pidof.
+          MOD_ALIVE=0
+          for i in $(seq 1 15); do
+            sleep 2
+            P=$(A shell "for k in 1 2 3; do pidof $PKG && break; sleep 1; done" 2>/dev/null | grep -oE "[0-9]+" | head -1)
+            echo "modded t=$((i * 2))s pid=${P:-DEAD}" >> ui/modded-timeline.txt
+            if [ -n "$P" ]; then MOD_ALIVE=$i; else break; fi
+          done
+          {
+            echo "MODDED apk (b9, safe mode on, zero native traffic) survived $((MOD_ALIVE * 2))s."
+            A logcat -d 2>/dev/null | grep -E "Fatal signal|SIGSEGV|SIGABRT|Abort message|am_proc_died|Force finishing|has died" | tail -20
+          } > ui/modded-crash.txt 2>&1
+          sed -n 1p ui/modded-crash.txt
+
           timeout 120 adb logcat -d > ui/logcat-full.txt 2>&1 </dev/null
           grep -iE "SBRA-MOD|SBRAMod|sbramod" ui/logcat-full.txt | tail -n 200 > ui/game-log.txt
           grep -iE "Fatal|signal [0-9]|SIGSEGV|SIGABRT|abort|tombstone|>>> $PKG|libc *:|DEBUG *:|AndroidRuntime|ANR |Force finishing|Unity *: E" \
@@ -781,6 +799,7 @@ jobs:
              ui/game-menu-verdict.txt ui/b7-reachability.txt ui/focus.txt \
              ui/control-crash.txt ui/control-timeline.txt ui/control-install.txt \
              ui/stock-crash.txt ui/stock-timeline.txt ui/stock-install.txt \
+             ui/modded-crash.txt ui/modded-timeline.txt \
              ui/game-death.txt ui/dropbox-tail.txt ui/game-status.txt ui/focus.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then
