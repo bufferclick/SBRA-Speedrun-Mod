@@ -1,4 +1,4 @@
-# SBRA Mobile Mod v6 — the SRC circle menu
+# SBRA Mobile Mod v7 — the menu that is always reachable
 
 Same speedrun tool as the PC build, on Android. Two APKs below.
 
@@ -6,13 +6,28 @@ Same speedrun tool as the PC build, on Android. Two APKs below.
 
 | File | What it is |
 | --- | --- |
-| `SBRA-Speedrun-Mod-Mobile-v6.apk` | The modded game. Install this. ~258 MB. |
+| `SBRA-Speedrun-Mod-Mobile-v7.apk` | The modded game. Install this. ~258 MB. |
 | `sbra-ui-preview.apk` | The mod menu with no game attached. Opens straight into the overlay so you can look at the UI, resize-test it, or screenshot it — nothing it taps will affect a run. Small, safe to install on any device. |
 
 **Bundle ID:** `com.sbramobile.schoolboy.runaway`, so the modded game installs **alongside** the stock game. Saves and settings are separate.
 **App name:** SBRA.
 
 Uninstall the previous mod build first (every CI build signs with a fresh key), then open the APK and allow installs from that source.
+
+## b7 — why the menu was missing on phones, fixed
+
+If you installed v6 and saw **no SRC button in the game**, this was the bug: the button was only drawn when the IL2CPP bridge positively reported *"main menu"* or *"paused"*. On a device where the bridge says it is ready but the game's scene fields never resolve (different build, ad-SDK activity on top, obfuscated field order), the state stayed empty and the button stayed hidden **forever** — the mod was loaded and invisible.
+
+b7 changes the rule to *"hiding requires proof of gameplay"*:
+
+* state readable → exactly as designed: circle in the main menu and the pause menu only, gone during runs;
+* state **not** readable → the circle stays visible so you can always open the menu (new Controls toggle **"Show SRC button when the game state can't be read"**, on by default);
+* if the circle has been hidden for 15 s straight while the panel is closed, it forces itself back and logs why — the mod can no longer become unreachable;
+* dragged button positions are now clamped to the current screen, so a position saved on another device, before a rotation, or by an older build can't park the button off-screen;
+* if the game tears the overlay off the window, it is re-attached on the next poll;
+* the header line now says `bridge ok, scene unreadable` when the bridge loads but cannot read the scene — that tells us which case you are in.
+
+**Please uninstall the previous mod build before installing b7** (different signing key, and stale saved button positions from v5/v6).
 
 ## What changed for the menu button
 
@@ -23,7 +38,7 @@ Uninstall the previous mod build first (every CI build signs with a fresh key), 
 
 ## The panel
 
-Scaled-down copy of the PC window: black panel with a white hairline, title plus `v3.3.0 · mobile b6 · bridge state` in the header, and the tab strip underneath.
+Scaled-down copy of the PC window: black panel with a white hairline, title plus `v3.3.0 · mobile b7 · bridge state` in the header, and the tab strip underneath.
 
 Tabs: **Run · Controls · Presets · Practice · Settings**
 

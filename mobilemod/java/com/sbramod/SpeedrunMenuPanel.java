@@ -256,8 +256,13 @@ public class SpeedrunMenuPanel extends LinearLayout {
         PcStyle.toggle(ctx, card, "Show run timer", prefs, "timer_enabled", true, null);
         PcStyle.toggle(ctx, card, "Show in-game restart button", prefs, "ingame_buttons", true, null);
         PcStyle.toggle(ctx, card, "SRC button visible in menus", prefs, "menu_button", true, null);
+        PcStyle.toggle(ctx, card, "Show SRC button when the game state can't be read",
+                prefs, "force_visible", true, null);
         card.addView(PcStyle.note(ctx,
-                "Drag any overlay button where you want — the position is remembered."));
+                "Drag any overlay button where you want — the position is remembered. "
+              + "The last option keeps the menu reachable on devices where the game's "
+              + "scene state cannot be read; turn it off once the header says 'bridge ok' "
+              + "and you want the button hidden during runs only."));
 
         LinearLayout card2 = PcStyle.card(body, ctx, "Game");
         PcStyle.toggle(ctx, card2, "Disable view bobbing", prefs, "no_bob", false, null);

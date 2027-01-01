@@ -8,7 +8,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.sbramod.preview"
     android:versionCode="6"
-    android:versionName="3.3.0-mobile-b6">
+    android:versionName="3.3.0-mobile-b7">
 
     <uses-sdk
         android:minSdkVersion="26"

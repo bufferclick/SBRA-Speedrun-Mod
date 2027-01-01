@@ -37,7 +37,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
 
     /** Keep in step with the PC companion plugin (pcmod/src/SpeedrunExtras.cs). */
     private static final String MOD_VERSION = "3.3.0";
-    private static final int MOBILE_BUILD = 6;
+    private static final int MOBILE_BUILD = 7;
 
     // UI state bits returned by nativeGetUiState()
     private static final int BIT_MENU_MAIN = 1;
@@ -54,15 +54,44 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
      * of from <clinit> during Activity.onCreate. Loading there raced Unity's
      * own native/IL2CPP startup and could kill the process before the menu.
      */
+    /** Why the bridge is missing, so the panel can say something useful. */
+    private static String nativeLoadNote = "not attempted";
+
     private static void ensureNativeLoaded() {
         if (nativeLoaded || nativeLoadAttempted) return;
         nativeLoadAttempted = true;
+        String err = "";
         try {
             System.loadLibrary("sbramod");
             nativeLoaded = true;
+            nativeLoadNote = "loadLibrary";
+            return;
         } catch (Throwable t) {
-            nativeLoaded = false;
+            err = t.toString();
         }
+        // loadLibrary relies on the linker's namespace for the APK's lib dir. On a
+        // 16 KB-page device (Android 15/16) an embedded .so that is only 4 KB
+        // aligned fails here even though the file is present, so retry by absolute
+        // path from the installed native library dir before giving up.
+        try {
+            ModMenu self = instance;
+            if (self != null) {
+                String dir = self.activity.getApplicationInfo().nativeLibraryDir;
+                String path = dir + "/libsbramod.so";
+                if (new java.io.File(path).canRead()) {
+                    System.load(path);
+                    nativeLoaded = true;
+                    nativeLoadNote = "System.load(" + path + ")";
+                    Log.i(TAG, "native bridge loaded by path after loadLibrary failed: " + err);
+                    return;
+                }
+            }
+        } catch (Throwable t2) {
+            err = err + " / path: " + t2;
+        }
+        nativeLoaded = false;
+        nativeLoadNote = err;
+        Log.w(TAG, "native bridge did NOT load: " + err);
     }
 
     private static native boolean nativeIsReady();
@@ -164,6 +193,14 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private boolean bridgeGaveUp = false;
     private boolean bridgeReady = false;
     private long lastReadyProbeMs = 0;
+    /**
+     * True once the bridge has reported *anything* about the scene. The whole
+     * visibility rule below hangs on this: hiding the menu entry needs positive
+     * proof of gameplay, never the absence of an answer.
+     */
+    private boolean stateEverSeen = false;
+    private int lastStateBits = 0;
+    private long hiddenSinceMs = 0;
     private long builtAtMs = 0;
     private long runStartMs = 0;
 
@@ -379,9 +416,21 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         int y = prefs.getInt(prefKey + "_y", -1);
         if (x < 0 || y < 0) return;
         toTopLeft(v);
+        // Positions are saved in the *pixels of the screen that saved them*: a
+        // phone that was rotated, a different device, or coords from an earlier
+        // build can put the button outside the window, which is indistinguishable
+        // from "the mod is not loaded". Keep it on screen.
+        int maxX = Math.max(0, root.getWidth() - v.getWidth());
+        int maxY = Math.max(0, root.getHeight() - v.getHeight());
+        int cx = (int) clamp(x, 0, maxX);
+        int cy = (int) clamp(y, 0, maxY);
+        if (cx != x || cy != y) {
+            Log.i(TAG, "clamped " + prefKey + " from " + x + "," + y + " to " + cx + "," + cy
+                    + " (screen " + root.getWidth() + "x" + root.getHeight() + ")");
+        }
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
-        p.leftMargin = x;
-        p.topMargin = y;
+        p.leftMargin = cx;
+        p.topMargin = cy;
         v.setLayoutParams(p);
     }
 
@@ -462,14 +511,22 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
 
     @Override
     public String versionLine() {
-        return "v" + MOD_VERSION + " · mobile b" + MOBILE_BUILD
-                + " · " + (!nativeLoaded ? "no native bridge"
-                        : (bridgeReady ? "bridge ok" : "bridge waiting"));
+        String bridge;
+        if (!nativeLoaded) {
+            String note = nativeLoadNote;
+            if (note.length() > 70) note = note.substring(0, 70) + "…";
+            bridge = "no native bridge: " + note;
+        }
+        else if (!bridgeReady) bridge = "bridge waiting";
+        else if (!stateEverSeen) bridge = "bridge ok, scene unreadable";
+        else bridge = "bridge ok";
+        return "v" + MOD_VERSION + " · mobile b" + MOBILE_BUILD + " · " + bridge;
     }
 
     @Override
     public void resetLayout() {
         prefs.edit()
+                .remove("force_visible")
                 .remove("menu_pos_x").remove("menu_pos_y")
                 .remove("timer_pos_x").remove("timer_pos_y")
                 .remove("restart_pos_x").remove("restart_pos_y")
@@ -524,6 +581,18 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     };
 
     private void pollOnce() {
+        // If something removed our overlay from the window (activity recreated,
+        // Unity rebuilding its decor, an ad SDK reparenting views) put it back.
+        // Without this the mod silently disappears mid-session.
+        if (root != null && root.getParent() == null && !activity.isFinishing()
+                && !activity.isDestroyed()) {
+            try {
+                ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
+                decor.addView(root);
+                Log.w(TAG, "overlay was detached from the window — re-attached");
+            } catch (Throwable ignored) {
+            }
+        }
         int st = nState();
         long nowMs = SystemClock.elapsedRealtime();
         if (!bridgeReady && nowMs - lastReadyProbeMs > 1000) {
@@ -538,22 +607,48 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
 
         boolean inMainMenu = menuMain && !started;
         boolean inGame = started && !menuMain && !pause && !endings && !dead;
+        if (st != 0) stateEverSeen = true;
+        lastStateBits = st;
 
         // The SRC circle belongs to the menus only: main menu or pause menu.
-        // (Before the bridge answers we cannot tell, so it stays hidden — the
-        // panel is reachable as soon as the state is known.)
-        // Safety net: if the IL2CPP bridge never answers (odd device, blocked
-        // hook), still give the player the button instead of an invisible mod.
-        if (!bridgeGaveUp && SystemClock.elapsedRealtime() - builtAtMs > 20000) {
-            bridgeGaveUp = !nIsReady();
-            if (bridgeGaveUp) {
-                Log.i(TAG, "bridge silent after 20s — showing the SRC button regardless of state");
-            }
+        //
+        // But hiding it must require POSITIVE proof of gameplay. The previous
+        // rule ("show only when inMainMenu || pause") made the whole mod vanish
+        // on any device where the bridge reports ready while the scene fields
+        // never resolve to a bit (obfuscated build, ad-SDK activity on top,
+        // GameManager found but its UI fields are null): bits stayed 0 forever,
+        // nIsReady() stayed true, so neither the rule nor the 20 s give-up ever
+        // let the button appear. An unreachable menu looks exactly like a mod
+        // that was never installed.
+        //
+        // So: state known -> honour the menu-only rule strictly. State unknown
+        // -> keep the entry visible, unless the player turned it off.
+        boolean stateKnown = stateEverSeen;
+        if (!bridgeGaveUp && builtAtMs > 0 && nowMs - builtAtMs > 6000 && !stateKnown) {
+            bridgeGaveUp = true;   // the header says so, and the circle stays up
+            Log.i(TAG, "no scene state after 6s (ready=" + bridgeReady + ") — showing the SRC button regardless");
         }
-        boolean showMenuButton = !panelOpen
-                && prefs.getBoolean("menu_button", true)
-                && (inMainMenu || pause || bridgeGaveUp)
-                && !inGame;
+        boolean forceVisible = prefs.getBoolean("force_visible", true);
+        boolean showMenuButton = !panelOpen && prefs.getBoolean("menu_button", true);
+        if (stateKnown) {
+            showMenuButton = showMenuButton && (inMainMenu || pause);
+        } else {
+            showMenuButton = showMenuButton && (forceVisible || bridgeGaveUp);
+        }
+        // Dead-man: never let the entry be hidden for a long stretch without the
+        // player having been able to reach it. If it has been invisible for 15 s
+        // and the panel is closed, bring it back and say why.
+        if (!showMenuButton && !panelOpen) {
+            if (hiddenSinceMs == 0) hiddenSinceMs = nowMs;
+            if (nowMs - hiddenSinceMs > 15000 && !bridgeGaveUp) {
+                bridgeGaveUp = true;
+                showMenuButton = true;
+                Log.w(TAG, "SRC button hidden 15s straight (bits=0x" + Integer.toHexString(st)
+                        + ") — forcing it visible so the mod stays reachable");
+            }
+        } else {
+            hiddenSinceMs = 0;
+        }
         if (showMenuButton != menuButtonShown) {
             menuButtonShown = showMenuButton;
             menuButton.setVisibility(showMenuButton ? View.VISIBLE : View.GONE);
@@ -562,8 +657,8 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
                     + " (menu=" + inMainMenu + " pause=" + pause + " ingame=" + inGame + ")");
         }
 
-        // Never let the panel hang over gameplay.
-        if (panelOpen && inGame) setPanelOpen(false);
+        // Never let the panel hang over gameplay — again only on proof.
+        if (panelOpen && inGame && stateKnown) setPanelOpen(false);
 
         boolean showIngame = !panelOpen && inGame && prefs.getBoolean("ingame_buttons", true);
         restartButton.setVisibility(showIngame ? View.VISIBLE : View.GONE);

@@ -72,11 +72,11 @@ There is no JDK in the sandbox, so a javac error costs a 7 minute CI round trip.
 Two fast gates before pushing:
 
 ```
-node /path/to/jcheck/check.js mobilemod/java/com/sbramod/*.java   # parse tree
-python3 build/javacheck.py mobilemod/java/com/sbramod/*.java mobilemod/preview/java/com/sbramod/preview/*.java
+# (CI is the real compiler: javac against android.jar in the build job)
+python3 mobilemod/tools/javacheck.py mobilemod/java/com/sbramod/*.java mobilemod/preview/java/com/sbramod/preview/*.java
 ```
 
-`build/javacheck.py` flags identifiers that are *used as values* but never
+`mobilemod/tools/javacheck.py` flags identifiers that are *used as values* but never
 declared in the file — the one javac class a textual review keeps missing (a
 local whose declaration line got dropped by a patch that anchored on the wrong
 indentation). It ignores qualified member access and short locals, so it is a

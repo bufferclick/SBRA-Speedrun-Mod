@@ -131,7 +131,11 @@ jobs:
           exec > >(tee -a build.log) 2>&1
           BT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p dist
-          "$BT/zipalign" -p -f 4096 work/unsigned.apk work/aligned.apk
+          # 16 KB, not 4 KB: Android 15/16 devices with 16 KB pages refuse to
+          # dlopen an embedded .so that is only 4 KB aligned, which kills the
+          # IL2CPP bridge (the menu still shows, but restart/bob/fps do nothing).
+          "$BT/zipalign" -p -f 16384 work/unsigned.apk work/aligned.apk
+          "$BT/zipalign" -c -p -f 16384 work/aligned.apk && echo "zipalign: 16 KB ok"
           keytool -genkeypair -v \
             -keystore work/signing.keystore -alias sbramod \
             -keyalg RSA -keysize 2048 -validity 10000 \
@@ -139,9 +143,9 @@ jobs:
             -dname "CN=SBRA Mod Mobile,O=SBRA,C=US"
           "$BT/apksigner" sign \
             --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
-            --out dist/SBRA-Speedrun-Mod-Mobile-v6.apk work/aligned.apk
-          "$BT/apksigner" verify --verbose dist/SBRA-Speedrun-Mod-Mobile-v6.apk
-          "$BT/aapt2" dump badging dist/SBRA-Speedrun-Mod-Mobile-v6.apk | head -30
+            --out dist/SBRA-Speedrun-Mod-Mobile-v7.apk work/aligned.apk
+          "$BT/apksigner" verify --verbose dist/SBRA-Speedrun-Mod-Mobile-v7.apk
+          "$BT/aapt2" dump badging dist/SBRA-Speedrun-Mod-Mobile-v7.apk | head -30
           ls -la dist/
 
       # The preview APK hosts the same menu with no game attached, so the UI is
@@ -165,7 +169,7 @@ jobs:
             -o work/preview-linked.apk
           cp work/preview-linked.apk work/preview.apk
           (cd work/preview-dex && zip -q -j ../preview.apk classes.dex)
-          "$BT/zipalign" -p -f 4096 work/preview.apk work/preview-aligned.apk
+          "$BT/zipalign" -p -f 16384 work/preview.apk work/preview-aligned.apk
           "$BT/apksigner" sign \
             --ks work/signing.keystore --ks-pass pass:android --key-pass pass:android \
             --out dist/sbra-ui-preview.apk work/preview-aligned.apk
@@ -176,18 +180,18 @@ jobs:
       - name: Publish GitHub Release with the APKs
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: sbramobile-mod-v6
-          name: SBRA Mobile Mod v6 (SRC circle menu)
-          body_path: releases/MOBILE-v6-notes.md
+          tag_name: sbramobile-mod-v7
+          name: SBRA Mobile Mod v7 (menu always reachable)
+          body_path: releases/MOBILE-v7-notes.md
           files: |
-            dist/SBRA-Speedrun-Mod-Mobile-v6.apk
+            dist/SBRA-Speedrun-Mod-Mobile-v7.apk
             dist/sbra-ui-preview.apk
           fail_on_unmatched_files: true
 
       - name: Hand the APKs to the emulator job
         uses: actions/upload-artifact@v4
         with:
-          name: sbramobile-apks-v6
+          name: sbramobile-apks-v7
           path: dist/
           retention-days: 3
           if-no-files-found: error
@@ -236,7 +240,7 @@ jobs:
       - name: Fetch the APKs from the build job
         uses: actions/download-artifact@v4
         with:
-          name: sbramobile-apks-v6
+          name: sbramobile-apks-v7
           path: dist
 
       - name: Check the APKs are there
@@ -471,11 +475,14 @@ jobs:
           # look like proof that never was.
           A shell am force-stop com.sbramod.preview
           A logcat -c
-          timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v6.apk > ui/game-install.txt 2>&1 </dev/null
+          timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v7.apk > ui/game-install.txt 2>&1 </dev/null
           echo "install exit=$?" >> ui/game-install.txt
           tail -3 ui/game-install.txt
           A shell pm list packages | grep -i sbramobile > ui/game-package.txt 2>&1
-          A shell am start -W -n "$ACT" --ez sbra_menu_always true --ez sbra_open_menu true > ui/game-launch.txt 2>&1
+          # Launch with NO escape hatch: from b7 the real visibility rule must put
+          # the SRC circle up by itself, so this run proves the menu is reachable in
+          # the shipped game rather than in a debug mode.
+          A shell am start -W -n "$ACT" > ui/game-launch.txt 2>&1
           cat ui/game-launch.txt
           # Unity under ARM translation dies a few seconds after startup on this
           # image (known emulator artifact), so grab the overlay as fast as it
@@ -499,6 +506,23 @@ jobs:
           done
           cp "ui/game-live-1.png" ui/game-01-boot.png 2>/dev/null
           cp "ui/game-live-${SHOTS}.png" ui/game-02-panel.png 2>/dev/null
+          # The verdict that matters on a phone: did the overlay decide to show the
+          # menu entry inside the real activity, and can the panel be opened?
+          A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
+          {
+            echo "SRC circle shown by the real rule (no debug extra):"
+            grep -c "menu_button shown" ui/logcat-game.txt || true
+            grep -E "menu_button (shown|hidden)|overlay built|clamped |re-attached|no scene state|forcing it visible" \
+              ui/logcat-game.txt | sed 's/^.*SBRA-MOD: //'
+            echo "panel reached inside the game:"
+            grep -E "panel open tab=" ui/logcat-game.txt | sed 's/^.*SBRA-MOD: //' | head -3
+            if grep -q "menu_button shown" ui/logcat-game.txt; then
+              echo "VERDICT: PASS - the mod menu is visible in the game APK"
+            else
+              echo "VERDICT: the overlay never reported the button visible"
+            fi
+          } > ui/game-menu-verdict.txt 2>&1
+          cat ui/game-menu-verdict.txt
           {
             echo "In-game screenshots taken: $SHOTS"
             echo "Unity under x86_64 ARM translation exits a few seconds after launch on this"
@@ -507,6 +531,33 @@ jobs:
             sed -n 's/.*SBRA-MOD: //p' ui/logcat-game.txt | tail -20
           } > ui/game-status.txt
           A logcat -d -s SBRA-MOD > ui/logcat-game.txt
+          # b7 regression: the whole reason the menu was missing on phones is that
+          # it was hidden until the bridge positively reported main-menu/pause. On
+          # this emulator (and on any device where IL2CPP scene fields never
+          # resolve) the state stays empty, so the ONLY acceptable outcome is the
+          # circle showing up anyway. This is asserted from the overlay's own log,
+          # not from a screenshot, because Unity dies before painting a frame.
+          {
+            echo "== b7 reachability =="
+            if grep -q "menu_button shown" ui/logcat-game.txt; then
+              echo "PASS: SRC circle shown with an unreadable game state"
+            else
+              echo "FAIL: the overlay never showed the menu entry (this is the bug b7 fixes)"
+            fi
+            grep -c "menu_button hidden" ui/logcat-game.txt | sed 's/^/hidden-transition-lines=/'
+            grep -E "no scene state|forcing it visible|clamped|re-attached|did NOT load|loaded by path" \
+              ui/logcat-game.txt | sed 's/^.*SBRA-MOD: //' || echo "(no degradation events)"
+          } > ui/b7-reachability.txt 2>&1
+          cat ui/b7-reachability.txt
+          # Open the panel the way a player does: tap the logged circle centre.
+          MX=$(grep -m1 "tap menu_button" ui/logcat-game.txt | awk '{print $(NF-1)}')
+          MY=$(grep -m1 "tap menu_button" ui/logcat-game.txt | awk '{print $NF}')
+          if [ -n "$MX" ] && [ "$MX" != "0" ]; then
+            A shell input tap "$MX" "$MY" </dev/null
+            sleep 2
+            shot "$PKG" ui/game-03-panel-open.png
+            A logcat -d -s SBRA-MOD > ui/logcat-game.txt 2>&1
+          fi
           python3 mobilemod/pipeline/parse_taps.py ui/logcat-game.txt tab > ui/game-tabs.txt
           P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
           if [ -n "$P" ] && [ -s ui/game-tabs.txt ]; then
@@ -550,7 +601,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sbramobile-ui-evidence-v6
+          name: sbramobile-ui-evidence-v7
           path: ui/
           if-no-files-found: warn
           retention-days: 30
@@ -566,20 +617,22 @@ jobs:
           # screenshots of the launcher, i.e. exactly the misleading evidence this
           # release is trying not to ship. Purge the image/video assets (never the
           # APKs) and re-attach only what this run actually captured.
-          gh release view sbramobile-mod-v6 --json assets --jq '.assets[].name' \
+          gh release view sbramobile-mod-v7 --json assets --jq '.assets[].name' \
             | grep -Ei '\.(png|mp4|jpg)$' > stale-assets.txt
           while read -r NAME <&3; do
-            [ -n "$NAME" ] && gh release delete-asset sbramobile-mod-v6 "$NAME"
+            [ -n "$NAME" ] && gh release delete-asset sbramobile-mod-v7 "$NAME"
           done 3< stale-assets.txt
           n=0
           for f in ui/01-src-button.png ui/02-panel-Run.png ui/panel-*.png ui/menu-tour.mp4 \
-                   ui/game-01-boot.png ui/game-02-panel.png ui/game-tab-*.png ui/game-menu.mp4 \
-                   ui/game-live-*.png ui/game-status.txt ui/logcat-game.txt \
-                   ui/toggle-proof.txt ui/panel-Controls.png ui/panel-controls-ticked.png; do
+                   ui/game-01-boot.png ui/game-02-panel.png ui/game-03-panel-open.png \
+                   ui/game-tab-*.png ui/game-menu.mp4 ui/game-live-*.png \
+                   ui/game-status.txt ui/logcat-game.txt \
+                   ui/toggle-proof.txt ui/game-menu-verdict.txt ui/b7-reachability.txt ui/focus.txt \
+                   ui/panel-Controls.png ui/panel-controls-ticked.png; do
             [ -f "$f" ] || continue
-            gh release upload sbramobile-mod-v6 "$f" --clobber && n=$((n+1))
+            gh release upload sbramobile-mod-v7 "$f" --clobber && n=$((n+1))
           done
-          echo "attached $n evidence files to sbramobile-mod-v6"
+          echo "attached $n evidence files to sbramobile-mod-v7"
           true
 
       - name: Commit evidence
@@ -595,6 +648,7 @@ jobs:
              ui/tabs-landscape.txt ui/ctls.txt ui/game-tabs.txt ui/game-timeline.txt \
              ui/boot.txt ui/install-preview.txt ui/game-install.txt ui/shots.txt \
              ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt ui/toggle-proof.txt \
+             ui/game-menu-verdict.txt ui/b7-reachability.txt ui/focus.txt \
              ui/game-death.txt ui/dropbox-tail.txt ui/game-status.txt ui/focus.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then
