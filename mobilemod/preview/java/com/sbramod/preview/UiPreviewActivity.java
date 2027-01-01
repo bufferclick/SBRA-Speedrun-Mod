@@ -134,6 +134,13 @@ public class UiPreviewActivity extends Activity implements SpeedrunMenuPanel.Hos
     }
 
     @Override
+    @Override
+    public String recentLog() {
+        // No native side here: the preview exists to check the layout, and the
+        // About card must still show that the accessor works.
+        return "preview build\nno native bridge attached";
+    }
+
     public String versionLine() {
         return "v" + com.sbramod.ModMenu.MOD_VERSION + " · mobile b" + com.sbramod.ModMenu.MOBILE_BUILD
                 + " · preview (no native bridge)";

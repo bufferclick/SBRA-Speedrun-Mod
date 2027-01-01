@@ -57,6 +57,13 @@ public class SpeedrunMenuPanel extends LinearLayout {
         /** Version + bridge state, shown in the header and the info card. */
         String versionLine();
 
+        /**
+         * The mod's own recent log lines. A phone user has no adb, so the menu is
+         * the only place a crash report can be read from; the same lines are also
+         * written to Android/data/<package>/files/sbramod-log.txt.
+         */
+        String recentLog();
+
         /** Forget the saved drag positions of the overlay buttons. */
         void resetLayout();
 
@@ -265,6 +272,12 @@ public class SpeedrunMenuPanel extends LinearLayout {
               + "and you want the button hidden during runs only."));
 
         LinearLayout card2 = PcStyle.card(body, ctx, "Game");
+        PcStyle.toggle(ctx, card2, "Safe mode (do not modify the game)", prefs, "safe_mode", true, null);
+        card2.addView(PcStyle.note(ctx,
+                "On by default since b8: the overlay and the menu work, but nothing is written "
+              + "into the game. If the game crashes a few seconds after the loading screen, leave "
+              + "this on and turn the options below on one at a time to find the one your device "
+              + "does not like. The Settings tab shows what the mod did last."));
         PcStyle.toggle(ctx, card2, "Disable view bobbing", prefs, "no_bob", false, null);
         PcStyle.toggle(ctx, card2, "Unlock frame rate (240)", prefs, "fps240", true, null);
         PcStyle.toggle(ctx, card2, "Disable ads", prefs, "no_ads", true, null);
@@ -425,6 +438,14 @@ public class SpeedrunMenuPanel extends LinearLayout {
         LinearLayout card2 = PcStyle.card(body, ctx, "About");
         card2.addView(PcStyle.note(ctx,
                 "Mobile port of the PC Schoolboy Speedrun Tool. The menu, presets and restart behaviour match the PC build; run recordings (ffmpeg) stay on PC."));
+        // What the mod has been doing, on screen: the only crash report a phone
+        // user can produce without a cable.
+        String recent = host.recentLog();
+        if (recent != null && !recent.isEmpty()) {
+            card2.addView(PcStyle.mono(ctx, recent, 9f, PcStyle.DIM));
+            card2.addView(PcStyle.note(ctx,
+                    "Same text in a file: Android/data/<game package>/files/sbramod-log.txt"));
+        }
     }
 
     /**

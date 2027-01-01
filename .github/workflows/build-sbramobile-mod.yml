@@ -333,6 +333,20 @@ jobs:
           A shell am start -W -n "$ACT" --ez button true > ui/launch-button.txt 2>&1
           sleep 4
           shot "$PKG" ui/01-src-button.png
+          # b8: the disc must stay small (52 dp box) and safe mode must be the
+          # default, so a fresh install cannot fault inside the game by itself.
+          A logcat -d -s SBRA-MOD > ui/logcat-preview.txt 2>/dev/null
+          SZ=$(grep -o "size=[0-9]*" ui/logcat-preview.txt | tail -1 | cut -d= -f2)
+          {
+            if [ -n "$SZ" ] && [ "$SZ" -le 56 ]; then
+              echo "PASS: SRC circle is $SZ px wide (52 dp box)"
+            else
+              echo "CHECK: SRC circle logged size='${SZ:-none}' (expected <= 56 px)"
+            fi
+            grep -o "toggle safe_mode=[a-z]*" ui/logcat-preview.txt | tail -1 \
+              | sed 's/^/safe mode pref: /'
+          } > ui/button-size.txt 2>&1
+          cat ui/button-size.txt
           A shell am force-stop $PKG
           # 2. the panel, one screenshot per tab, using the logged coordinates
           A shell am start -W -n "$ACT" > ui/launch-panel.txt 2>&1
@@ -627,7 +641,8 @@ jobs:
                    ui/game-01-boot.png ui/game-02-panel.png ui/game-03-panel-open.png \
                    ui/game-tab-*.png ui/game-menu.mp4 ui/game-live-*.png \
                    ui/game-status.txt ui/logcat-game.txt \
-                   ui/toggle-proof.txt ui/game-menu-verdict.txt ui/b7-reachability.txt ui/focus.txt \
+                   ui/toggle-proof.txt ui/game-menu-verdict.txt ui/b7-reachability.txt \
+                   ui/button-size.txt ui/focus.txt \
                    ui/panel-Controls.png ui/panel-controls-ticked.png; do
             [ -f "$f" ] || continue
             gh release upload sbramobile-mod-v7 "$f" --clobber && n=$((n+1))

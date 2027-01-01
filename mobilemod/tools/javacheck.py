@@ -40,8 +40,8 @@ def declared_names(src: str) -> set:
     # "<Type> name" / "<Type> a, b" / "<Type> name = ..."
     for m in re.finditer(r"(?:^|[{;(),\s])([\w\.]+(?:<[^<>]*>)?(?:\[\])?)\s+(\w+)((?:\s*,\s*\w+)*)\s*(=|;|,|\))", src, re.M):
         t = m.group(1)
-        if not (t[0].isupper() or t in PRIMITIVES or t.endswith("[]")):
-            continue  # "foo bar" where foo is a call, not a type
+        if not (t[0].isupper() or "." in t or t in PRIMITIVES or t.endswith("[]")):
+            continue  # "foo bar" where foo is a call, not a type ("." = java.util.List<X> y)
         for n in [m.group(2)] + [x.strip() for x in m.group(3).split(",") if x.strip()]:
             if n not in KEYWORDS:
                 names.add(n)

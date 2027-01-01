@@ -27,7 +27,7 @@ public class MenuCircleButton extends View {
     public MenuCircleButton(Context c) {
         super(c);
         density = c.getResources().getDisplayMetrics().density;
-        ringWidth = 2.4f * density;
+        ringWidth = 2.0f * density;
 
         fill.setStyle(Paint.Style.FILL);
         fill.setColor(Color.BLACK);
@@ -67,7 +67,9 @@ public class MenuCircleButton extends View {
 
         float cx = w / 2f;
         float cy = h / 2f;
-        float r = Math.min(w, h) / 2f - ringWidth / 2f - 1f;
+        // Draw the disc smaller than the view box: the extra ring of pixels stays
+        // as touch area, so the button reads small without becoming hard to hit.
+        float r = Math.min(w, h) * 0.42f - ringWidth / 2f;
         if (r <= 0f) return;
 
         // Soft drop shadow so the black circle stays visible on dark scenes.

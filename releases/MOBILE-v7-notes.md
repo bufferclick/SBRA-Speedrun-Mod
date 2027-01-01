@@ -14,6 +14,15 @@ Same speedrun tool as the PC build, on Android. Two APKs below.
 
 Uninstall the previous mod build first (every CI build signs with a fresh key), then open the APK and allow installs from that source.
 
+## b8 — crash isolation and a smaller button
+
+Reported: *the game loads, then crashes*. Two changes for that, plus the size request.
+
+* **Safe mode is now the default** (Controls → *Safe mode (do not modify the game)*). The overlay and the whole menu still work, but the mod writes **nothing** into the game: no ad suppression, no view-bobbing zeroing, no 240 fps unlock. Turn it off and enable one option at a time to find what your device dislikes — the crash only needs one of them.
+* The ad-suppression call ran once per second against partially constructed ad-SDK objects (`findObjectsOfTypeAll` + invokes). It now runs at 2 Hz, and only after the bridge has actually read the scene once, so the mod stops touching the game while it is still booting or tearing a scene down.
+* **The SRC circle is smaller**: 66 dp → 52 dp box with the disc drawn inside it, so it covers roughly a third less screen but stays as easy to hit. The white ring is thinner too.
+* **The menu now shows its own log.** Settings → About lists what the mod did, and the same lines are written to `Android/data/com.sbramobile.schoolboy.runaway/files/sbramod-log.txt`. Java-side crashes are also recorded there. If the game still closes on you, send that file (or a screenshot of the About card) — a native crash cannot be caught, so the last lines of that file are the crash report.
+
 ## b7 — why the menu was missing on phones, fixed
 
 If you installed v6 and saw **no SRC button in the game**, this was the bug: the button was only drawn when the IL2CPP bridge positively reported *"main menu"* or *"paused"*. On a device where the bridge says it is ready but the game's scene fields never resolve (different build, ad-SDK activity on top, obfuscated field order), the state stayed empty and the button stayed hidden **forever** — the mod was loaded and invisible.

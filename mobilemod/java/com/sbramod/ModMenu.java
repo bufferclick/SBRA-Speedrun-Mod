@@ -39,7 +39,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     // Read by the preview harness too: the header line is the player's "is my mod
     // loaded, which build" indicator, so it must not be duplicated anywhere.
     public static final String MOD_VERSION = "3.3.0";
-    public static final int MOBILE_BUILD = 7;
+    public static final int MOBILE_BUILD = 8;
 
     // UI state bits returned by nativeGetUiState()
     private static final int BIT_MENU_MAIN = 1;
@@ -47,6 +47,50 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private static final int BIT_STARTED = 4;
     private static final int BIT_DEAD = 8;
     private static final int BIT_ENDINGS = 16;
+
+    /**
+     * Last few lines of what the mod did, kept so the menu can show them: a phone
+     * user cannot run adb logcat, but they can screenshot the Settings tab or send
+     * the file in Android/data/<pkg>/files/sbramod-log.txt. Native SIGSEGVs are not
+     * catchable, so the tail doubles as the "last thing before the crash" record.
+     */
+    private static final java.util.ArrayDeque<String> LOG = new java.util.ArrayDeque<>();
+    private static int logSeq = 0;
+    private static java.io.File logFile;
+
+    static void logm(String msg) {
+        Log.i(TAG, msg);
+        synchronized (LOG) {
+            LOG.addLast(String.format(java.util.Locale.ROOT, "%02d %s", ++logSeq, msg));
+            while (LOG.size() > 60) LOG.pollFirst();
+        }
+        flushLog();
+    }
+
+    /** Append the log to the on-device file (best effort, never throws). */
+    private static void flushLog() {
+        java.io.File f = logFile;
+        if (f == null) return;
+        try (java.io.PrintWriter pw = new java.io.PrintWriter(f)) {
+            synchronized (LOG) {
+                for (String line : LOG) pw.println(line);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static String recentLog(int lines) {
+        StringBuilder sb = new StringBuilder();
+        synchronized (LOG) {
+            int skip = Math.max(0, LOG.size() - lines);
+            int i = 0;
+            for (String line : LOG) {
+                if (i++ < skip) continue;
+                sb.append(line).append('\n');
+            }
+        }
+        return sb.toString().trim();
+    }
 
     private static boolean nativeLoaded = false;
     private static boolean nativeLoadAttempted = false;
@@ -84,7 +128,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
                     System.load(path);
                     nativeLoaded = true;
                     nativeLoadNote = "System.load(" + path + ")";
-                    Log.i(TAG, "native bridge loaded by path after loadLibrary failed: " + err);
+                    logm("native bridge loaded by path after loadLibrary failed: " + err);
                     return;
                 }
             }
@@ -93,7 +137,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         }
         nativeLoaded = false;
         nativeLoadNote = err;
-        Log.w(TAG, "native bridge did NOT load: " + err);
+        logm("WARN native bridge did NOT load: " + err);
     }
 
     private static native boolean nativeIsReady();
@@ -177,6 +221,8 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private SpeedrunMenuPanel panel;
 
     private boolean lastNoBobSent = false;
+    private boolean lastAdsSent = false;
+    private boolean lastEditLogged = false;
     private long lastBobMs = 0;
     private long lastAdsMs = 0;
     private long lastStateLogMs = 0;
@@ -256,6 +302,21 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     private void buildAndShow() {
         overlayBuilt = true;
         builtAtMs = SystemClock.elapsedRealtime();
+        try {
+            java.io.File dir = activity.getExternalFilesDir(null);
+            if (dir != null) logFile = new java.io.File(dir, "sbramod-log.txt");
+        } catch (Throwable ignored) {
+        }
+        // A Java-level crash would otherwise vanish; a native one still leaves the
+        // file tail above it.
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                logm("UNCAUGHT " + e.getClass().getSimpleName() + ": " + e.getMessage());
+                flushLog();
+            } catch (Throwable ignored) {
+            }
+        });
+        logm("overlay built pid=" + android.os.Process.myPid());
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         root = new FrameLayout(activity);
         root.setLayoutParams(new FrameLayout.LayoutParams(
@@ -288,7 +349,10 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         menuButton.setVisibility(View.GONE);
         attachDraggable(menuButton, "menu_pos", Gravity.TOP | Gravity.END, (int) dp(16), (int) dp(16));
         FrameLayout.LayoutParams mlp = (FrameLayout.LayoutParams) menuButton.getLayoutParams();
-        mlp.width = mlp.height = (int) dp(66);
+        // 66 dp was a big black disc sitting over the game's own menu. The view
+        // stays 52 dp so the tap target is still comfortable, while
+        // MenuCircleButton draws the disc inside that box (~44 dp visual).
+        mlp.width = mlp.height = (int) dp(52);
         menuButton.setLayoutParams(mlp);
 
         // Dim the scene and swallow taps while the menu is up, like the PC window.
@@ -313,7 +377,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             applySavedPos(timerLabel, "timer_pos");
             applySavedPos(restartButton, "restart_pos");
             applySavedPos(menuButton, "menu_pos");
-            Log.i(TAG, "overlay built screen=" + root.getWidth() + "x" + root.getHeight()
+            logm("overlay built screen=" + root.getWidth() + "x" + root.getHeight()
                     + " density=" + activity.getResources().getDisplayMetrics().density);
             // CI / debugging escape hatches, only when explicitly asked for:
             //   --ez sbra_menu_always true   show the SRC circle regardless of game state
@@ -321,11 +385,11 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             android.content.Intent in = activity.getIntent();
             if (in != null && in.getBooleanExtra("sbra_menu_always", false)) {
                 bridgeGaveUp = true;
-                Log.i(TAG, "sbra_menu_always: showing the SRC button without the bridge");
+                logm("sbra_menu_always: showing the SRC button without the bridge");
             }
             if (in != null && in.getBooleanExtra("sbra_open_menu", false)) {
                 setPanelOpen(true);
-                Log.i(TAG, "sbra_open_menu: panel forced open");
+                logm("sbra_open_menu: panel forced open");
             }
         });
 
@@ -427,7 +491,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         int cx = (int) clamp(x, 0, maxX);
         int cy = (int) clamp(y, 0, maxY);
         if (cx != x || cy != y) {
-            Log.i(TAG, "clamped " + prefKey + " from " + x + "," + y + " to " + cx + "," + cy
+            logm("clamped " + prefKey + " from " + x + "," + y + " to " + cx + "," + cy
                     + " (screen " + root.getWidth() + "x" + root.getHeight() + ")");
         }
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
@@ -443,7 +507,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         MenuCircleButton b = self.menuButton;
         int[] loc = new int[2];
         b.getLocationOnScreen(loc);
-        Log.i(TAG, "tap menu_button " + (loc[0] + b.getWidth() / 2)
+        logm("tap menu_button " + (loc[0] + b.getWidth() / 2)
                 + " " + (loc[1] + b.getHeight() / 2) + " size=" + b.getWidth());
     }
 
@@ -456,7 +520,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         // the player is in the main menu or the pause menu, never in a run.
         menuButton.setVisibility(View.GONE);
         menuButtonShown = true;
-        Log.i(TAG, "panel " + (open ? "open tab=" + panel.tabName() : "closed"));
+        logm("panel " + (open ? "open tab=" + panel.tabName() : "closed"));
         if (open) {
             refreshStatus();
             panel.post(() -> panel.logTaps());
@@ -514,6 +578,11 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     }
 
     @Override
+    @Override
+    public String recentLog() {
+        return recentLog(12);
+    }
+
     public String versionLine() {
         String bridge;
         if (!nativeLoaded) {
@@ -593,7 +662,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             try {
                 ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
                 decor.addView(root);
-                Log.w(TAG, "overlay was detached from the window — re-attached");
+                logm("WARN overlay was detached from the window — re-attached");
             } catch (Throwable ignored) {
             }
         }
@@ -630,7 +699,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         boolean stateKnown = stateEverSeen;
         if (!bridgeGaveUp && builtAtMs > 0 && nowMs - builtAtMs > 6000 && !stateKnown) {
             bridgeGaveUp = true;   // the header says so, and the circle stays up
-            Log.i(TAG, "no scene state after 6s (ready=" + bridgeReady + ") — showing the SRC button regardless");
+            logm("no scene state after 6s (ready=" + bridgeReady + ") — showing the SRC button regardless");
         }
         boolean forceVisible = prefs.getBoolean("force_visible", true);
         boolean showMenuButton = !panelOpen && prefs.getBoolean("menu_button", true);
@@ -647,7 +716,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             if (nowMs - hiddenSinceMs > 15000 && !bridgeGaveUp) {
                 bridgeGaveUp = true;
                 showMenuButton = true;
-                Log.w(TAG, "SRC button hidden 15s straight (bits=0x" + Integer.toHexString(st)
+                logm("WARN SRC button hidden 15s straight (bits=0x" + Integer.toHexString(st)
                         + ") — forcing it visible so the mod stays reachable");
             }
         } else {
@@ -659,7 +728,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             // Log on the next layout pass: right here the view has just become
             // visible and still reports 0x0, which made CI tap the top-left corner.
             if (showMenuButton) menuButton.post(ModMenu::logButtonBounds);
-            Log.i(TAG, "menu_button " + (showMenuButton ? "shown" : "hidden")
+            logm("menu_button " + (showMenuButton ? "shown" : "hidden")
                     + " (menu=" + inMainMenu + " pause=" + pause + " ingame=" + inGame + ")");
         }
 
@@ -672,9 +741,26 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         boolean showTimer = showIngame && prefs.getBoolean("timer_enabled", true);
         timerLabel.setVisibility(showTimer ? View.VISIBLE : View.GONE);
 
-        // View-bobbing toggle (native zeroes HeadBob amplitudes; resend ~1Hz
+        // Safe mode: the overlay exists, the menu works, but nothing is ever
+        // written into the game. If a device crashes a few seconds after the
+        // loading screen, this separates "the mod is broken" from "one feature is
+        // broken", without reinstalling anything.
+        boolean safeMode = prefs.getBoolean("safe_mode", false);
+        // These three features call into libil2cpp every second (findObjectsOfTypeAll
+        // plus method invokes on ad-SDK and scene objects). On a real device that runs
+        // against partially constructed / mid-teardown objects, which is the shape of
+        // crash report we get: the game boots, ~2-5 s later it is gone. So they only
+        // run when the bridge can actually read the scene (stateEverSeen) and at 2 Hz
+        // instead of 1 Hz, and never while the game state is unreadable.
+        boolean gameEditsAllowed = !safeMode && stateEverSeen;
+        if (!gameEditsAllowed && (lastNoBobSent || lastAdsSent || lastEditLogged != safeMode)) {
+            lastEditLogged = safeMode;
+            logm("game edits paused (safe=" + safeMode + " stateKnown=" + stateEverSeen + ")");
+        }
+
+        // View-bobbing toggle (native zeroes HeadBob amplitudes; resend ~2Hz
         // so freshly loaded scenes get zeroed too, restore once when turned off).
-        boolean noBob = prefs.getBoolean("no_bob", false);
+        boolean noBob = gameEditsAllowed && prefs.getBoolean("no_bob", false);
         if (noBob && nowMs - lastBobMs > 1000) {
             if (nNoBob(true)) { lastBobMs = nowMs; lastNoBobSent = true; }
         }
@@ -684,8 +770,9 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         }
 
         // Ads suppression (house promo / interstitial / banner) ~1Hz.
-        if (prefs.getBoolean("no_ads", true) && nowMs - lastAdsMs > 1000) {
+        if (gameEditsAllowed && prefs.getBoolean("no_ads", true) && nowMs - lastAdsMs > 500) {
             nSuppressAds();
+            lastAdsSent = true;
             lastAdsMs = nowMs;
         }
 
@@ -696,7 +783,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         }
 
         // FPS unlock once native side is ready.
-        if (!fpsApplied && prefs.getBoolean("fps240", true) && bridgeReady) {
+        if (!fpsApplied && gameEditsAllowed && prefs.getBoolean("fps240", true) && bridgeReady) {
             if (nSetFps(240)) fpsApplied = true;
         }
 
@@ -744,7 +831,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
 
         if (nowMs - lastStateLogMs > 5000) {
             lastStateLogMs = nowMs;
-            Log.i(TAG, "state bits=" + st + " menu=" + inMainMenu + " pause=" + pause
+            logm("state bits=" + st + " menu=" + inMainMenu + " pause=" + pause
                     + " ingame=" + inGame + " dead=" + dead + " endings=" + endings
                     + " bridge=" + (!nativeLoaded ? "none" : (bridgeReady ? "ok" : "waiting"))
                     + " marker=" + (nativeLoaded && nCheckMarker()));
