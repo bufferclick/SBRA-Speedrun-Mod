@@ -5,5 +5,21 @@ Success
 ess
 ess
 ess
-Install command complete in 1588 ms
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+Install command complete in 1683 ms
 control install exit=0

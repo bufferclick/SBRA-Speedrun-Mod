@@ -42,8 +42,6 @@ ess
 ess
 ess
 ess
-ess
-ess
-Install command complete in 937 ms
+Install command complete in 998 ms
 stock install exit=0
 resolve-activity: com.LinkedSquad.SchoolBoyRunaway/com.unity3d.player.UnityPlayerActivity

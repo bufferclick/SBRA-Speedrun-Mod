@@ -3,45 +3,45 @@ Same package id, same merged splits, same signature, no injected code.
 
 -- crash buffer --
 -- fatal signals / exits in the main buffer --
-01-01 20:27:30.345  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.345  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Objects/Fence/Pillar Fence (2)"
-01-01 20:27:30.345  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.345  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.345  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Mainroom/Curtain (4)/Curtain_B Left"
-01-01 20:27:30.345  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.345  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.345  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Livingroom/Curtain (1)/Curtain_B Left"
-01-01 20:27:30.345  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.345  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.345  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Kitchen/Curtain (8)/Curtain_B Left"
-01-01 20:27:30.346  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.346  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.346  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Mainroom/Curtain (3)/Curtain_B Left"
-01-01 20:27:30.346  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.346  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.346  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Bedroom/Curtain (7)/Curtain_B Left"
-01-01 20:27:30.346  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.346  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.346  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Livingroom/Curtain (2)/Curtain_B Left"
-01-01 20:27:30.346  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.346  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.346  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Kitchen/Curtain (9)/Curtain_B Left"
-01-01 20:27:30.347  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.347  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.347  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Houses/House_F/Gate_B (1)"
-01-01 20:27:30.347  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.347  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.347  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Houses/Old House/Gate_B (1)"
-01-01 20:27:30.347  4795  4832 W Unity   : BoxCollider does not support negative scale or size.
-01-01 20:27:30.347  4795  4832 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
-01-01 20:27:30.347  4795  4832 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Storeroom/Wall_Box/Door"
-01-01 20:27:30.567  4795  4832 W Unity   : Warning [AppLovin MAX] MaxSdk.SetSdkKey() has been deprecated and will be removed in a future release. Please set your SDK key in the AppLovin Integration Manager.
-01-01 20:27:30.567  4795  4832 W Unity   : Ads.AdsManager:InitializeApplovinSdk()
-01-01 20:27:30.567  4795  4832 W Unity   : Ads.<Start>d__10:MoveNext()
-01-01 20:27:30.567  4795  4832 W Unity   : System.Threading.ExecutionContext:RunInternal(ExecutionContext, ContextCallback, Object, Boolean)
-01-01 20:27:30.567  4795  4832 W Unity   : System.Runtime.CompilerServices.MoveNextRunner:Run()
-01-01 20:27:30.567  4795  4832 W Unity   : UnityEngine.WorkRequest:Invoke()
-01-01 20:27:30.567  4795  4832 W Unity   : UnityEngine.UnitySynchronizationContext:Exec()
-01-01 20:27:30.567  4795  4832 W Unity   : 
+01-01 20:37:30.014  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.014  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Objects/Fence/Pillar Fence (2)"
+01-01 20:37:30.014  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.014  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.014  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Mainroom/Curtain (4)/Curtain_B Left"
+01-01 20:37:30.015  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.015  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.015  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Livingroom/Curtain (1)/Curtain_B Left"
+01-01 20:37:30.015  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.015  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.015  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Kitchen/Curtain (8)/Curtain_B Left"
+01-01 20:37:30.015  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.015  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.015  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Mainroom/Curtain (3)/Curtain_B Left"
+01-01 20:37:30.015  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.015  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.015  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Bedroom/Curtain (7)/Curtain_B Left"
+01-01 20:37:30.015  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.015  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.015  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Livingroom/Curtain (2)/Curtain_B Left"
+01-01 20:37:30.016  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.016  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.016  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Kitchen/Curtain (9)/Curtain_B Left"
+01-01 20:37:30.016  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.016  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.016  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Houses/House_F/Gate_B (1)"
+01-01 20:37:30.016  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.016  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.016  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Houses/Old House/Gate_B (1)"
+01-01 20:37:30.016  5216  5244 W Unity   : BoxCollider does not support negative scale or size.
+01-01 20:37:30.016  5216  5244 W Unity   : The effective box size has been forced positive and is likely to give unexpected collision geometry.
+01-01 20:37:30.016  5216  5244 W Unity   : If you absolutely need to use negative scaling you can use the convex MeshCollider. Scene hierarchy path "_Parent_Storeroom/Wall_Box/Door"
+01-01 20:37:30.262  5216  5244 W Unity   : Warning [AppLovin MAX] MaxSdk.SetSdkKey() has been deprecated and will be removed in a future release. Please set your SDK key in the AppLovin Integration Manager.
+01-01 20:37:30.262  5216  5244 W Unity   : Ads.AdsManager:InitializeApplovinSdk()
+01-01 20:37:30.262  5216  5244 W Unity   : Ads.<Start>d__10:MoveNext()
+01-01 20:37:30.262  5216  5244 W Unity   : System.Threading.ExecutionContext:RunInternal(ExecutionContext, ContextCallback, Object, Boolean)
+01-01 20:37:30.262  5216  5244 W Unity   : System.Runtime.CompilerServices.MoveNextRunner:Run()
+01-01 20:37:30.262  5216  5244 W Unity   : UnityEngine.WorkRequest:Invoke()
+01-01 20:37:30.262  5216  5244 W Unity   : UnityEngine.UnitySynchronizationContext:Exec()
+01-01 20:37:30.262  5216  5244 W Unity   : 
 -- tombstones --
 total 0

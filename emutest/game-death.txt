@@ -1,19 +1,22 @@
-01-01 20:27:33.295   965  1047 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#40) android.os.BinderProxy@d924ed5@0
-01-01 20:27:35.063   965  1047 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#41) android.os.BinderProxy@17a262c@0
-01-01 20:27:35.249   965  1047 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#42) android.os.BinderProxy@d0f39c1@0
-01-01 20:27:37.032  5128  5128 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 20:27:37.037  5128  5128 I AndroidRuntime: Using default boot image
-01-01 20:27:37.037  5128  5128 I AndroidRuntime: Leaving lock profiling enabled
-01-01 20:27:37.221  5128  5128 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 20:27:38.190     0     0 I init    : Sending signal 9 to service 'virtualizationservice' (pid 5024) process group...
-01-01 20:27:38.306  5128  5128 D AndroidRuntime: Shutting down VM
-01-01 20:27:39.277  5154  5154 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 20:27:39.280  5154  5154 I AndroidRuntime: Using default boot image
-01-01 20:27:39.280  5154  5154 I AndroidRuntime: Leaving lock profiling enabled
-01-01 20:27:39.415  5154  5154 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 20:27:40.474  5154  5154 D AndroidRuntime: Shutting down VM
-01-01 20:27:41.517  5173  5173 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 20:27:41.520  5173  5173 I AndroidRuntime: Using default boot image
-01-01 20:27:41.520  5173  5173 I AndroidRuntime: Leaving lock profiling enabled
-01-01 20:27:41.656  5173  5173 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 20:27:42.736  5173  5173 D AndroidRuntime: Shutting down VM
+01-01 20:37:31.972   383   383 I Zygote  : Process 4710 exited due to signal 9 (Killed)
+01-01 20:37:32.172   973  1018 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#38) android.os.BinderProxy@df76fed@0
+01-01 20:37:34.079   973  1018 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#39) android.os.BinderProxy@f4be51f@0
+01-01 20:37:34.225   973  1018 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#40) android.os.BinderProxy@7e25eff@0
+01-01 20:37:35.966  5585  5585 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 20:37:35.970  5585  5585 I AndroidRuntime: Using default boot image
+01-01 20:37:35.970  5585  5585 I AndroidRuntime: Leaving lock profiling enabled
+01-01 20:37:36.154  5585  5585 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 20:37:37.193  5585  5585 D AndroidRuntime: Shutting down VM
+01-01 20:37:38.467     0     0 I init    : Sending signal 9 to service 'virtualizationservice' (pid 5458) process group...
+01-01 20:37:38.498  5613  5613 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 20:37:38.504  5613  5613 I AndroidRuntime: Using default boot image
+01-01 20:37:38.504  5613  5613 I AndroidRuntime: Leaving lock profiling enabled
+01-01 20:37:38.639  5613  5613 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 20:37:39.954  5613  5613 D AndroidRuntime: Shutting down VM
+01-01 20:37:41.029  5630  5630 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 20:37:41.032  5630  5630 I AndroidRuntime: Using default boot image
+01-01 20:37:41.033  5630  5630 I AndroidRuntime: Leaving lock profiling enabled
+01-01 20:37:41.223  5630  5630 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 20:37:42.268  5630  5630 D AndroidRuntime: Shutting down VM
+01-01 20:37:45.965  2093  5678 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-01 20:37:45.965  2093  5678 W libc    : Access denied finding property "service.adb.tls.port"
