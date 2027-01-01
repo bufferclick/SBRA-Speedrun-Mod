@@ -177,6 +177,63 @@ jobs:
           "$BT/aapt2" dump badging dist/sbra-ui-preview.apk | head -12
           ls -la dist/
 
+      - name: Build CONTROL apk (same packaging, no mod)
+        # The decisive experiment. The emulator has been killing the game a few
+        # seconds after the loading screen since the first mobile build, and the
+        # user reports exactly that on a real phone: opens, loading screen, closes.
+        # If this apk - merged splits, renamed bundle id, re-signed, zipaligned,
+        # but with NO patched dex, NO overlay dex and NO libsbramod.so - also dies,
+        # then the repackaging is the problem and not a single line of mod code is.
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          python3 mobilemod/pipeline/merge_apk.py \
+            --base SBRAmobile/base.apk \
+            --split SBRAmobile/split_config.arm64_v8a.apk \
+            --split SBRAmobile/split_UnityDataAssetPack.apk \
+            --out work/control-unsigned.apk
+          python3 mobilemod/pipeline/fix_manifest.py work/control-unsigned.apk
+          python3 mobilemod/pipeline/rename_package.py work/control-unsigned.apk \
+            com.LinkedSquad.SchoolBoyRunaway com.sbramobile.schoolboy.runaway
+          python3 mobilemod/pipeline/rename_app_label.py work/control-unsigned.apk
+          "$BT/zipalign" -p -f 16384 work/control-unsigned.apk work/control-aligned.apk
+          "$BT/apksigner" sign --ks work/signing.keystore --ks-key-alias sbramod \
+            --ks-pass pass:android --key-pass pass:android \
+            --out dist/SBRA-Mobile-CONTROL.apk work/control-aligned.apk
+          "$BT/apksigner" verify dist/SBRA-Mobile-CONTROL.apk
+          # Resource/manifest sanity: the pipeline edits the binary AndroidManifest
+          # with string replacements (8 utf16 occurrences for the app label alone),
+          # which can leave a manifest the loader accepts but the game cannot.
+          "$BT/aapt2" dump badging dist/SBRA-Mobile-CONTROL.apk > work/control-badging.txt 2>&1 || true
+          head -4 work/control-badging.txt
+          grep -E "launchable-activity|package:|application-label:'" work/control-badging.txt | head -4
+          cp work/control-badging.txt dist/control-badging.txt
+          ls -la dist/SBRA-Mobile-CONTROL.apk
+
+      - name: Build STOCK apk (merged splits only, original bundle id)
+        # Second variable isolated in the same run: merge + re-sign but the package
+        # name, the app label and every resource are left exactly as the store sent
+        # them. If this one runs and the renamed one does not, the bundle id is the
+        # problem - ad SDKs and the game's own license check read Application id.
+        run: |
+          set -e
+          exec > >(tee -a build.log) 2>&1
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          python3 mobilemod/pipeline/merge_apk.py \
+            --base SBRAmobile/base.apk \
+            --split SBRAmobile/split_config.arm64_v8a.apk \
+            --split SBRAmobile/split_UnityDataAssetPack.apk \
+            --out work/stock-unsigned.apk
+          python3 mobilemod/pipeline/fix_manifest.py work/stock-unsigned.apk
+          "$BT/zipalign" -p -f 16384 work/stock-unsigned.apk work/stock-aligned.apk
+          "$BT/apksigner" sign --ks work/signing.keystore --ks-key-alias sbramod \
+            --ks-pass pass:android --key-pass pass:android \
+            --out dist/SBRA-Mobile-STOCK.apk work/stock-aligned.apk
+          "$BT/apksigner" verify dist/SBRA-Mobile-STOCK.apk
+          "$BT/aapt2" dump badging dist/SBRA-Mobile-STOCK.apk 2>&1 | head -3
+          ls -la dist/SBRA-Mobile-STOCK.apk
+
       - name: Publish GitHub Release with the APKs
         uses: softprops/action-gh-release@v2
         with:
@@ -487,6 +544,63 @@ jobs:
           # The preview app must be out of the way, otherwise its window is what
           # falls back to the foreground when the game dies and the screenshots
           # look like proof that never was.
+          # ---- STOCK apk (original com.LinkedSquad... id): can coexist, tested first ----
+          A logcat -c
+          timeout 900 adb install -r -t -d dist/SBRA-Mobile-STOCK.apk > ui/stock-install.txt 2>&1 </dev/null
+          echo "stock install exit=$?" >> ui/stock-install.txt
+          STOCK_PKG=com.LinkedSquad.SchoolBoyRunaway
+          STOCK_ACT=$(A shell cmd package resolve-activity --brief $STOCK_PKG 2>/dev/null | tail -1 | tr -d '\r')
+          echo "resolve-activity: $STOCK_ACT" >> ui/stock-install.txt
+          [ -z "$STOCK_ACT" ] && STOCK_ACT="$STOCK_PKG/com.unity3d.player.UnityPlayerActivity"
+          A shell am start -W -n "$STOCK_ACT" > ui/stock-launch.txt 2>&1
+          STOCK_ALIVE=0
+          for i in $(seq 1 10); do
+            sleep 2
+            P=$(A shell pidof $STOCK_PKG 2>/dev/null | tr -d '\r')
+            echo "stock t=$((i * 2))s pid=${P:-DEAD}" >> ui/stock-timeline.txt
+            if [ -n "$P" ]; then STOCK_ALIVE=$i; else break; fi
+          done
+          A exec-out screencap -p > ui/stock-last.png 2>/dev/null
+          {
+            echo "STOCK apk (no rename, no mod) survived $((STOCK_ALIVE * 2))s."
+            A logcat -d 2>/dev/null | grep -E "Fatal signal|SIGSEGV|SIGABRT|Abort message|>>> .* <<<|am_proc_died|Force finishing|has died" | tail -25
+          } > ui/stock-crash.txt 2>&1
+          sed -n 1p ui/stock-crash.txt
+          A shell am force-stop $STOCK_PKG
+          A uninstall $STOCK_PKG > /dev/null 2>&1 </dev/null
+          true
+
+          # ---- CONTROL apk: same package id, so it is tested and removed first ----
+          timeout 900 adb install -r -t -d dist/SBRA-Mobile-CONTROL.apk > ui/control-install.txt 2>&1 </dev/null
+          echo "control install exit=$?" >> ui/control-install.txt
+          A shell am force-stop $PKG
+          A logcat -c
+          A shell am start -W -n "$ACT" > ui/control-launch.txt 2>&1
+          CTRL_ALIVE=0
+          for i in $(seq 1 12); do
+            sleep 2
+            P=$(A shell pidof $PKG 2>/dev/null | tr -d '\r')
+            echo "control t=$((i * 2))s pid=${P:-DEAD}" >> ui/control-timeline.txt
+            if [ -n "$P" ]; then CTRL_ALIVE=$i; else break; fi
+          done
+          A exec-out screencap -p > ui/control-last.png 2>/dev/null
+          {
+            echo "Control apk (no mod at all) survived $((CTRL_ALIVE * 2))s of the boot sequence."
+            echo "Same package id, same merged splits, same signature, no injected code."
+            echo
+            echo "-- crash buffer --"
+            A logcat -d -b crash 2>/dev/null | tail -60
+            echo "-- fatal signals / exits in the main buffer --"
+            A logcat -d 2>/dev/null | grep -E "Fatal signal|SIGSEGV|SIGABRT|Abort message|>>> .* <<<|libc *:|am_proc_died|Force finishing|has died|Unity *:|ANDROID_DEFAULT" | tail -40
+            echo "-- tombstones --"
+            A shell 'ls -l /data/tombstones 2>/dev/null | tail -6'
+            A shell 'cat /data/tombstones/tombstone_00 2>/dev/null | grep -E "^pid:|signal|Abort message|backtrace:|#[0-9]+ pc" | head -25'
+          } > ui/control-crash.txt 2>&1
+          sed -n '1,3p' ui/control-crash.txt
+          grep -m3 -E "Fatal signal|Abort message|signal 11|signal 6" ui/control-crash.txt || echo "(no fatal signal captured)"
+          A shell am force-stop $PKG
+          A uninstall $PKG > ui/control-uninstall.txt 2>&1 </dev/null
+
           A shell am force-stop com.sbramod.preview
           A logcat -c
           timeout 900 adb install -r -t -d dist/SBRA-Speedrun-Mod-Mobile-v7.apk > ui/game-install.txt 2>&1 </dev/null
@@ -642,7 +756,8 @@ jobs:
                    ui/game-tab-*.png ui/game-menu.mp4 ui/game-live-*.png \
                    ui/game-status.txt ui/logcat-game.txt \
                    ui/toggle-proof.txt ui/game-menu-verdict.txt ui/b7-reachability.txt \
-                   ui/button-size.txt ui/focus.txt \
+                   ui/button-size.txt ui/focus.txt ui/control-crash.txt \
+                   ui/control-timeline.txt ui/control-install.txt \
                    ui/panel-Controls.png ui/panel-controls-ticked.png; do
             [ -f "$f" ] || continue
             gh release upload sbramobile-mod-v7 "$f" --clobber && n=$((n+1))
@@ -664,6 +779,8 @@ jobs:
              ui/boot.txt ui/install-preview.txt ui/game-install.txt ui/shots.txt \
              ui/dialogs.txt ui/game-dialogs.txt ui/game-force.txt ui/toggle-proof.txt \
              ui/game-menu-verdict.txt ui/b7-reachability.txt ui/focus.txt \
+             ui/control-crash.txt ui/control-timeline.txt ui/control-install.txt \
+             ui/stock-crash.txt ui/stock-timeline.txt ui/stock-install.txt \
              ui/game-death.txt ui/dropbox-tail.txt ui/game-status.txt ui/focus.txt emutest/ 2>/dev/null
           git add emutest
           if git diff --cached --quiet; then

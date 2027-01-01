@@ -39,7 +39,7 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     // Read by the preview harness too: the header line is the player's "is my mod
     // loaded, which build" indicator, so it must not be duplicated anywhere.
     public static final String MOD_VERSION = "3.3.0";
-    public static final int MOBILE_BUILD = 8;
+    public static final int MOBILE_BUILD = 9;
 
     // UI state bits returned by nativeGetUiState()
     private static final int BIT_MENU_MAIN = 1;
@@ -257,8 +257,30 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         this.prefs = activity.getSharedPreferences("sbramod", Context.MODE_PRIVATE);
     }
 
+    /**
+     * Emergency off switch that works without the menu ever appearing: create the
+     * file Android/data/com.sbramobile.schoolboy.runaway/files/sbramod.off (any
+     * file manager can do it, no cable needed) and the mod does absolutely nothing
+     * — no overlay, no System.loadLibrary, no IL2CPP call. That leaves a build
+     * whose only difference from the store APK is the merged splits and the
+     * signature, which is how you tell "the mod crashes the game" apart from
+     * "the repackaged APK cannot run".
+     */
+    private static boolean switchedOff(Activity a) {
+        try {
+            java.io.File dir = a.getExternalFilesDir(null);
+            return dir != null && new java.io.File(dir, "sbramod.off").exists();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Called from UnityPlayerActivity.onCreate (patched in by the build pipeline). */
     public static void attach(Activity activity) {
+        if (switchedOff(activity)) {
+            Log.w(TAG, "sbramod.off present — mod disabled, the game runs untouched");
+            return;
+        }
         try {
             if (instance != null && instance.activity == activity
                     && (instance.buildScheduled || instance.overlayBuilt)) {
@@ -274,7 +296,10 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
                 self.buildScheduled = false;
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 try {
-                    ensureNativeLoaded();
+                    // Safe mode: never even dlopen the bridge. Loading libil2cpp
+                    // symbols is itself native traffic, and the point of safe mode
+                    // is a build that cannot fault inside the game.
+                    if (!self.prefs.getBoolean("safe_mode", true)) ensureNativeLoaded();
                     self.buildAndShow();
                 } catch (Throwable t) {
                     try {
@@ -585,7 +610,8 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     @Override
     public String versionLine() {
         String bridge;
-        if (!nativeLoaded) {
+        if (prefs.getBoolean("safe_mode", true)) bridge = "safe mode, game untouched";
+        else if (!nativeLoaded) {
             String note = nativeLoadNote;
             if (note.length() > 70) note = note.substring(0, 70) + "…";
             bridge = "no native bridge: " + note;
@@ -653,6 +679,9 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         }
     };
 
+    /** First IL2CPP call is deferred: probing during domain load is a crash. */
+    private static final long NATIVE_GRACE_MS = 6000;
+
     private void pollOnce() {
         // If something removed our overlay from the window (activity recreated,
         // Unity rebuilding its decor, an ad SDK reparenting views) put it back.
@@ -666,9 +695,15 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
             } catch (Throwable ignored) {
             }
         }
-        int st = nState();
+        // Safe mode used to leave nState() running, and nState() walks the whole
+        // object graph inside libil2cpp: reading can crash exactly as well as
+        // writing. So safe mode means NO native traffic, and the first probe waits
+        // for the game's own loading to finish.
         long nowMs = SystemClock.elapsedRealtime();
-        if (!bridgeReady && nowMs - lastReadyProbeMs > 1000) {
+        boolean nativeAllowed = !prefs.getBoolean("safe_mode", true);
+        boolean pastGrace = builtAtMs > 0 && nowMs - builtAtMs > NATIVE_GRACE_MS;
+        int st = (nativeAllowed && pastGrace) ? nState() : 0;
+        if (nativeAllowed && !bridgeReady && nowMs - lastReadyProbeMs > 1000) {
             lastReadyProbeMs = nowMs;
             bridgeReady = nIsReady();
         }

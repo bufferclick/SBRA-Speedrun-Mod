@@ -22,10 +22,13 @@ import zlib
 p = argparse.ArgumentParser()
 p.add_argument("--base", required=True)
 p.add_argument("--split", action="append", default=[])
-p.add_argument("--patched-dex-name", required=True)
-p.add_argument("--patched-dex", required=True)
-p.add_argument("--extra-dex", required=True)
-p.add_argument("--native-lib", required=True)
+# All four mod inputs are optional: without them the same pipeline produces a
+# CONTROL apk (merged splits, renamed, re-signed, mod absent) so the emulator test
+# can tell "the mod crashes the game" apart from "this repackaging cannot run".
+p.add_argument("--patched-dex-name")
+p.add_argument("--patched-dex")
+p.add_argument("--extra-dex")
+p.add_argument("--native-lib")
 p.add_argument("--extra-file", action="append", default=[],
                help="SRC:DST entries to add (e.g. menu icon asset)")
 p.add_argument("--out", required=True)
@@ -127,8 +130,12 @@ for split in args.split:
     add_from(split, skip_manifest_and_resources=True)
 add_from(args.base, skip_manifest_and_resources=False)
 
-with open(args.patched_dex, "rb") as f:
-    entries[args.patched_dex_name] = (f.read(), zipfile.ZIP_DEFLATED)
+if args.patched_dex and args.patched_dex_name:
+    with open(args.patched_dex, "rb") as f:
+        entries[args.patched_dex_name] = (f.read(), zipfile.ZIP_DEFLATED)
+    print(f"replaced {args.patched_dex_name} with the patched dex")
+else:
+    print("CONTROL BUILD: no patched dex, the game's own classes are untouched")
 
 # next free classesN.dex name for our overlay dex
 existing = [n for n in entries if n.startswith("classes") and n.endswith(".dex")]
@@ -137,12 +144,19 @@ for n in existing:
     core = n[len("classes"):-len(".dex")]
     nums.append(int(core) if core.isdigit() else 1)
 extra_name = f"classes{max(nums) + 1}.dex" if nums else "classes2.dex"
-with open(args.extra_dex, "rb") as f:
-    entries[extra_name] = (f.read(), zipfile.ZIP_DEFLATED)
-print(f"overlay dex -> {extra_name}")
+if args.extra_dex:
+    with open(args.extra_dex, "rb") as f:
+        entries[extra_name] = (f.read(), zipfile.ZIP_DEFLATED)
+    print(f"overlay dex -> {extra_name}")
+else:
+    print("CONTROL BUILD: no overlay dex")
 
-with open(args.native_lib, "rb") as f:
-    entries["lib/arm64-v8a/libsbramod.so"] = (f.read(), zipfile.ZIP_STORED)
+if args.native_lib:
+    with open(args.native_lib, "rb") as f:
+        entries["lib/arm64-v8a/libsbramod.so"] = (f.read(), zipfile.ZIP_STORED)
+    print("injected lib/arm64-v8a/libsbramod.so")
+else:
+    print("CONTROL BUILD: no libsbramod.so")
 
 for spec in args.extra_file:
     src, dst = spec.split(":", 1)

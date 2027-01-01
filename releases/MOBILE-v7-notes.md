@@ -14,6 +14,24 @@ Same speedrun tool as the PC build, on Android. Two APKs below.
 
 Uninstall the previous mod build first (every CI build signs with a fresh key), then open the APK and allow installs from that source.
 
+## b9 — the mod can now be turned fully off, and CI tests two unmodded control builds
+
+Reported again: open the app → loading screen → it closes. b8's safe mode still loaded
+`libsbramod.so` and still *read* the game every 200 ms, and reading walks libil2cpp's
+object graph — that can crash just as well as writing. So:
+
+* **Safe mode now means no native traffic at all**: the library is not loaded, `nativeIsReady`
+  is not called, and the first scene read is deferred 6 s past the overlay build.
+* **Off switch without the menu**: create the file
+  `Android/data/com.sbramobile.schoolboy.runaway/files/sbramod.off` (any file manager, no
+  cable) and the mod does nothing whatsoever — no overlay, no `loadLibrary`. If the game
+  still closes with that file present, the mod is not what closes it.
+* CI now builds two extra APKs for exactly that question and boots them on the emulator:
+  `STOCK` (splits merged and re-signed, original bundle id, nothing renamed, no mod) and
+  `CONTROL` (same, but renamed to `com.sbramobile.schoolboy.runaway`, still no mod). The
+  crash buffer, fatal-signal lines and tombstones are captured for each. Those APKs are not
+  published — they exist only as test evidence in `emutest/`.
+
 ## b8 — crash isolation and a smaller button
 
 Reported: *the game loads, then crashes*. Two changes for that, plus the size request.
