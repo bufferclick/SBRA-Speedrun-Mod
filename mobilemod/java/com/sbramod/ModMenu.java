@@ -578,11 +578,11 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
     }
 
     @Override
-    @Override
     public String recentLog() {
         return recentLog(12);
     }
 
+    @Override
     public String versionLine() {
         String bridge;
         if (!nativeLoaded) {
@@ -745,7 +745,9 @@ public class ModMenu implements SpeedrunMenuPanel.Host {
         // written into the game. If a device crashes a few seconds after the
         // loading screen, this separates "the mod is broken" from "one feature is
         // broken", without reinstalling anything.
-        boolean safeMode = prefs.getBoolean("safe_mode", false);
+        // Default must match the Controls toggle (true): an absent pref means a
+        // fresh install, and a fresh install must not modify the game at all.
+        boolean safeMode = prefs.getBoolean("safe_mode", true);
         // These three features call into libil2cpp every second (findObjectsOfTypeAll
         // plus method invokes on ad-SDK and scene objects). On a real device that runs
         // against partially constructed / mid-teardown objects, which is the shape of

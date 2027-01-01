@@ -81,6 +81,16 @@ def used_names(src: str) -> list:
     return out
 
 
+def structural_problems(path: str, src: str) -> list:
+    """Errors a text scan can be sure about, without a type graph."""
+    out = []
+    for m in re.finditer(r"@(\w+)(\s+(?:public|private|protected|static|final|synchronized)\s+)?@\1\b", src):
+        out.append((src[:m.start()].count("\n") + 1, f"@{m.group(1)} written twice on one member"))
+    for m in re.finditer(r"@Override\s+@Override", src):
+        out.append((src[:m.start()].count("\n") + 1, "@Override written twice (not repeatable)"))
+    return out
+
+
 def main() -> int:
     bad = 0
     for path in sys.argv[1:]:
@@ -94,11 +104,14 @@ def main() -> int:
             if name in KEYWORDS or name in decl or name in methods:
                 continue
             missing.setdefault(name, src[:pos].count("\n") + 1)
-        if missing:
+        problems = [(line, why) for line, why in structural_problems(path, raw)]
+        problems += [(line, f"'{name}' used as a value but declared nowhere in this file")
+                     for name, line in sorted(missing.items(), key=lambda kv: kv[1])]
+        if problems:
             bad += 1
             print(f"FAIL {path}")
-            for name, line in sorted(missing.items(), key=lambda kv: kv[1]):
-                print(f"   line ~{line}: '{name}' used as a value but declared nowhere in this file")
+            for line, why in sorted(problems):
+                print(f"   line ~{line}: {why}")
         else:
             print(f"OK   {path}")
     if bad:
