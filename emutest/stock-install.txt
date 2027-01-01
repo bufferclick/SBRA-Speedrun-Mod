@@ -1,0 +1,49 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+ess
+Install command complete in 937 ms
+stock install exit=0
+resolve-activity: com.LinkedSquad.SchoolBoyRunaway/com.unity3d.player.UnityPlayerActivity

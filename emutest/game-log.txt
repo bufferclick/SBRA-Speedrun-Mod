@@ -1,15 +1,12 @@
-01-01 15:59:43.604  1154  1154 D CarrierSvcBindHelper: onHandleForceStop: [com.sbramod.preview]
-01-01 15:59:43.677   578   602 V WindowManager:         {WCT{RemoteToken{f250a69 Task{a0031fd #11 type=standard A=10209:com.sbramod.preview}}} m=CLOSE f=NONE leash=Surface(name=Task=11)/@0x226946d sb=Rect(0, 0 - 720, 1280) eb=Rect(0, 0 - 720, 1280) d=0 taskParent=-1},
-01-01 15:59:43.692   578  3190 W WindowManager: Exception thrown during dispatchAppVisibility Window{fd8484c u0 com.sbramod.preview/com.sbramod.preview.UiPreviewActivity EXITING}
-01-01 15:59:48.095  4937  4937 D nativeloader: Load /data/app/~~2tYTKJtzVZSpj-zetNGsxA==/com.sbramobile.schoolboy.runaway-LODT8AWfaVhz4bG6oSeNDw==/lib/arm64/libsbramod.so using ns clns-7 from class loader (caller=/data/app/~~2tYTKJtzVZSpj-zetNGsxA==/com.sbramobile.schoolboy.runaway-LODT8AWfaVhz4bG6oSeNDw==/base.apk!classes4.dex): ok
-01-01 15:59:48.100  4937  4937 I SBRA-MOD: overlay built pid=4937
-01-01 15:59:48.161  4937  4937 I SBRA-MOD: panel tab=Run
-01-01 15:59:48.195  4937  4937 I SBRA-MOD: overlay built screen=1280x720 density=1.0
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: menu_button shown (menu=false pause=false ingame=false)
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: game edits paused (safe=true stateKnown=false)
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
-01-01 15:59:48.254  4937  4937 I SBRA-MOD: tap menu_button 1238 42 size=52
-01-01 15:59:51.216  4937  4937 I SBRAMod : resolved GameManager=0x7fde1143e830 SessionManager=0x7fde113dada0
-01-01 15:59:53.228  4937  4937 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=ok marker=false
-01-01 15:59:54.239  4937  4937 I SBRA-MOD: no scene state after 6s (ready=true) — showing the SRC button regardless
-01-01 15:59:58.280  4937  4937 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=ok marker=false
+01-01 20:27:33.087  1149  1149 D CarrierSvcBindHelper: onHandleForceStop: [com.sbramod.preview]
+01-01 20:27:33.123   576   911 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10209 package com.sbramod.preview isStopped true
+01-01 20:27:33.257   576   597 V WindowManager: Sent Transition (#40) createdAt=01-01 20:27:33.000 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.sbramod.preview/.UiPreviewActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.sbramod.preview/com.sbramod.preview.UiPreviewActivity} numActivities=0 lastActiveTime=165190 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a4ca554 Task{30268db #11 type=standard A=10209:com.sbramod.preview}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 40 }
+01-01 20:27:37.286  5054  5054 I SBRA-MOD: overlay built pid=5054
+01-01 20:27:37.432  5054  5054 I SBRA-MOD: panel tab=Run
+01-01 20:27:37.472  5054  5054 I SBRA-MOD: overlay built screen=1280x720 density=1.0
+01-01 20:27:37.472  5054  5054 I SBRA-MOD: menu_button shown (menu=false pause=false ingame=false)
+01-01 20:27:37.480  5054  5054 I SBRA-MOD: game edits paused (safe=true stateKnown=false)
+01-01 20:27:37.483  5054  5054 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=none marker=false
+01-01 20:27:37.553  5054  5054 I SBRA-MOD: tap menu_button 1238 42 size=52
+01-01 20:27:42.509  5054  5054 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=none marker=false
+01-01 20:27:43.328  5054  5054 I SBRA-MOD: no scene state after 6s (ready=false) — showing the SRC button regardless

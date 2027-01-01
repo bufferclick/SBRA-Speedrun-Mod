@@ -1,10 +1,10 @@
 --------- beginning of main
-01-01 15:59:48.100  4937  4937 I SBRA-MOD: overlay built pid=4937
-01-01 15:59:48.161  4937  4937 I SBRA-MOD: panel tab=Run
-01-01 15:59:48.195  4937  4937 I SBRA-MOD: overlay built screen=1280x720 density=1.0
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: menu_button shown (menu=false pause=false ingame=false)
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: game edits paused (safe=true stateKnown=false)
-01-01 15:59:48.196  4937  4937 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
-01-01 15:59:48.254  4937  4937 I SBRA-MOD: tap menu_button 1238 42 size=52
-01-01 15:59:53.228  4937  4937 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=ok marker=false
-01-01 15:59:54.239  4937  4937 I SBRA-MOD: no scene state after 6s (ready=true) — showing the SRC button regardless
+01-01 20:27:37.286  5054  5054 I SBRA-MOD: overlay built pid=5054
+01-01 20:27:37.432  5054  5054 I SBRA-MOD: panel tab=Run
+01-01 20:27:37.472  5054  5054 I SBRA-MOD: overlay built screen=1280x720 density=1.0
+01-01 20:27:37.472  5054  5054 I SBRA-MOD: menu_button shown (menu=false pause=false ingame=false)
+01-01 20:27:37.480  5054  5054 I SBRA-MOD: game edits paused (safe=true stateKnown=false)
+01-01 20:27:37.483  5054  5054 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=none marker=false
+01-01 20:27:37.553  5054  5054 I SBRA-MOD: tap menu_button 1238 42 size=52
+01-01 20:27:42.509  5054  5054 I SBRA-MOD: state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=none marker=false
+01-01 20:27:43.328  5054  5054 I SBRA-MOD: no scene state after 6s (ready=false) — showing the SRC button regardless
