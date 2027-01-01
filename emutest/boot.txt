@@ -1,5 +1,5 @@
-crw-rw---- 1 root kvm 10, 232 Jan  1 10:33 /dev/kvm
-crw-rw-rw- 1 root kvm 10, 232 Jan  1 10:36 /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Jan  1 10:44 /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 Jan  1 10:44 /dev/kvm
 accel:
 0
 KVM (version 12) is installed and usable.
@@ -9,8 +9,7 @@ Auto-selecting single ABI x86_64
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
 t=15s boot_completed=
-t=30s boot_completed=
-t=45s boot_completed=1
+t=30s boot_completed=1
 List of devices attached
 emulator-5554	device
 

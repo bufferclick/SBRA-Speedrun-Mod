@@ -1,9 +1,9 @@
-In-game screenshots taken: 0
+In-game screenshots taken: 1
 Unity under x86_64 ARM translation exits a few seconds after launch on this
 image, so the in-game frames may simply not exist. The overlay's own logcat is
 the proof that it runs inside the real activity:
 panel tab=Run
 overlay built screen=1280x720 density=1.0
-tap menu_button 0 0
 menu_button shown (menu=false pause=false ingame=false)
 state bits=0 menu=false pause=false ingame=false dead=false endings=false bridge=waiting marker=false
+tap menu_button 1231 49 size=66

@@ -1,115 +1,21 @@
-01-01 10:39:24.964   983  1029 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#27) android.os.BinderProxy@599d83c@0
-01-01 10:39:25.074  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.152  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.197  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.198  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.203  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.226  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.227  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.228  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.228  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.228  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.228  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.228  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.229  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.246  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.246  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.246  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.246  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.246  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.249  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.249  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.249  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.249  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.249  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.256  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.257  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.258  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.258  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.258  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.299  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.300  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.300  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.300  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.300  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.300  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.301  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.301  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.301  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.301  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.301  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.306  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.306  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.306  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.306  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.652  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.652  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:25.652  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:26.617  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:26.618  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:26.619  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:26.661  1534  4875 W libc    : Access denied finding property "ro.incremental.enable"
-01-01 10:39:26.739  1287  4935 W libc    : Access denied finding property "ro.incremental.enable"
-01-01 10:39:27.193   983  1029 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#28) android.os.BinderProxy@b61379@0
-01-01 10:39:27.338   983  1029 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#29) android.os.BinderProxy@4002b15@0
-01-01 10:39:27.633  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:27.633  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:29.496  5046  5046 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:39:29.499  5046  5046 I AndroidRuntime: Using default boot image
-01-01 10:39:29.500  5046  5046 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:39:29.620  5046  5046 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:39:29.725  1608  1955 W SearchServiceCore: Abort, client detached.
-01-01 10:39:30.685  5046  5046 D AndroidRuntime: Shutting down VM
-01-01 10:39:31.880  5084  5084 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:39:31.884  5084  5084 I AndroidRuntime: Using default boot image
-01-01 10:39:31.884  5084  5084 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:39:32.052  5084  5084 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:39:33.367  5084  5084 D AndroidRuntime: Shutting down VM
-01-01 10:39:34.434  5104  5104 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-01-01 10:39:34.438  5104  5104 I AndroidRuntime: Using default boot image
-01-01 10:39:34.438  5104  5104 I AndroidRuntime: Leaving lock profiling enabled
-01-01 10:39:34.586  5104  5104 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-01-01 10:39:34.773  4975  4975 E libsigchain: Setting SIGSEGV to SIG_DFL
-01-01 10:39:34.852  4975  4975 E libsigchain: reverting to SIG_DFL handler for signal 11, ucontext 0x71525cd1dac0
-01-01 10:39:34.945   392   392 I Zygote  : Process 4975 exited due to signal 11 (Segmentation fault)
-01-01 10:39:35.019   983  1029 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#30) android.os.BinderProxy@6f0e716@0
-01-01 10:39:35.407   983  1029 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#31) android.os.BinderProxy@8535e4c@0
-01-01 10:39:36.578  5104  5104 D AndroidRuntime: Shutting down VM
+01-01 10:47:20.333   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#32) android.os.BinderProxy@70a3ec9@0
+01-01 10:47:21.460  1276  4936 W libc    : Access denied finding property "ro.incremental.enable"
+01-01 10:47:21.469  1424  4797 W libc    : Access denied finding property "ro.incremental.enable"
+01-01 10:47:21.777   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#33) android.os.BinderProxy@d7ffd3e@0
+01-01 10:47:21.894   999  1045 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#34) android.os.BinderProxy@d8cebc5@0
+01-01 10:47:23.634  5020  5020 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 10:47:23.644  5020  5020 I AndroidRuntime: Using default boot image
+01-01 10:47:23.644  5020  5020 I AndroidRuntime: Leaving lock profiling enabled
+01-01 10:47:23.850  5020  5020 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 10:47:24.879  5020  5020 D AndroidRuntime: Shutting down VM
+01-01 10:47:25.835  5047  5047 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 10:47:25.840  5047  5047 I AndroidRuntime: Using default boot image
+01-01 10:47:25.840  5047  5047 I AndroidRuntime: Leaving lock profiling enabled
+01-01 10:47:25.950  5047  5047 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 10:47:27.087  5047  5047 D AndroidRuntime: Shutting down VM
+01-01 10:47:28.097  5066  5066 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 10:47:28.102  5066  5066 I AndroidRuntime: Using default boot image
+01-01 10:47:28.102  5066  5066 I AndroidRuntime: Leaving lock profiling enabled
+01-01 10:47:28.330  5066  5066 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 10:47:29.222  4934  4934 E libsigchain: Setting SIGSEGV to SIG_DFL
+01-01 10:47:34.372  5066  5066 D AndroidRuntime: Shutting down VM

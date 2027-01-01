@@ -2,5 +2,5 @@ Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-Install command complete in 1200 ms
+Install command complete in 698 ms
 install exit=0

@@ -1,50 +1,50 @@
-2027-01-01 10:38:23 system_server_strictmode (text, 2156 bytes)
-SystemUptimeMs: 55420
-Process: unknown
-Build: google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys
-System-App: true
-Uptime-Millis: 19885
-Loop-Violation-Number: 10
-Duration-Millis: 35534
-
-android.os.strictmode.DiskReadViolation
-	at android.os.StrictMode$AndroidBlockGuardPolicy.onReadFromDisk(StrictMode.java:1683)
-	at android.database.sqlite.SQLiteConnection.applyBlockGuardPolicy(SQLiteConnection.java:1302)
-	at android.database.sqlite.SQLiteConnection.executeForLong(SQLiteConnection.java:783)
-	at android.database.sqlite.SQLiteConnection.setAutoCheckpointInterval(SQLiteConnection.java:325)
-	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:284)
-	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:218)
-	at android.database.sqlite.SQLiteConnectionPool.openConnectionLocked(SQLiteConnectionPool.java:535)
-	at android.database.sqlite.SQLiteConnectionPool.open(SQLiteConnectionPool.java:222)
-	at android.database.sqlite.SQLiteConnectionPool.open(SQLiteConnectionPool.java:214)
-	at android.database.sqlite.SQLiteDatabase.openInner(SQLiteDatabase.java:1163)
-	at android.database.sqlite.SQLiteDatabase.open(SQLiteDatabase.java:1143)
-	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java:1007)
-	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java:996)
-	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:373)
-	at android.database.sqlite.SQLiteOpenHelper.getReadableDatabase(SQLiteOpenHelper.java:340)
-	at com.android.server.net.watchlist.WatchlistReportDbHelper.getAggregatedRecords(WatchlistReportDbHelper.java:157)
-	at com.android.server.net.watchlist.WatchlistLoggingHandler.tryAggregateRecords(WatchlistLoggingHandler.java:278)
-	at com.android.server.net.watchlist.WatchlistLoggingHandler.handleMessage(WatchlistLoggingHandler.java:128)
-	at android.os.Handler.dispatchMessage(Handler.java:107)
+Caused by: java.lang.Throwable: Explicit termination method 'HardwareBuffer.close' not called
+	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+	at android.hardware.HardwareBuffer.<init>(HardwareBuffer.java:292)
+	at android.window.ScreenCapture.nativeCaptureLayers(Native Method)
+	at android.window.ScreenCapture.captureLayers(ScreenCapture.java:139)
+	at android.window.ScreenCapture.captureLayersExcluding(ScreenCapture.java:167)
+	at com.android.server.wm.AbsAppSnapshotController.createSnapshot(AbsAppSnapshotController.java:277)
+	at com.android.server.wm.AbsAppSnapshotController.snapshot(AbsAppSnapshotController.java:219)
+	at com.android.server.wm.AbsAppSnapshotController.snapshot(AbsAppSnapshotController.java:207)
+	at com.android.server.wm.AbsAppSnapshotController.captureSnapshot(AbsAppSnapshotController.java:168)
+	at com.android.server.wm.AbsAppSnapshotController.recordSnapshotInner(AbsAppSnapshotController.java:181)
+	at com.android.server.wm.TaskSnapshotController.recordSnapshot(TaskSnapshotController.java:168)
+	at com.android.server.wm.TaskSnapshotController.recordSnapshot(TaskSnapshotController.java:161)
+	at com.android.server.wm.SnapshotController.onTransactionReady(SnapshotController.java:92)
+	at com.android.server.wm.Transition.onTransactionReady(Transition.java:1888)
+	at com.android.server.wm.BLASTSyncEngine$SyncGroup.finishNow(BLASTSyncEngine.java:274)
+	at com.android.server.wm.BLASTSyncEngine$SyncGroup.tryFinish(BLASTSyncEngine.java:206)
+	at com.android.server.wm.BLASTSyncEngine$SyncGroup.-$$Nest$mtryFinish(BLASTSyncEngine.java:0)
+	at com.android.server.wm.BLASTSyncEngine.onSurfacePlacement(BLASTSyncEngine.java:579)
+	at com.android.server.wm.RootWindowContainer.performSurfacePlacementNoTrace(RootWindowContainer.java:803)
+	at com.android.server.wm.RootWindowContainer.performSurfacePlacement(RootWindowContainer.java:751)
+	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacementLoop(WindowSurfacePlacer.java:177)
+	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:126)
+	at com.android.server.wm.WindowSurfacePlacer.performSurfacePlacement(WindowSurfacePlacer.java:115)
+	at com.android.server.wm.WindowSurfacePlacer$Traverser.run(WindowSurfacePlacer.java:57)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
 	at android.os.Looper.loopOnce(Looper.java:232)
 	at android.os.Looper.loop(Looper.java:317)
 	at android.os.HandlerThread.run(HandlerThread.java:85)
 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
 
+A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
 
 ========================================
-2027-01-01 10:38:24 system_app_strictmode (text, 1186 bytes)
-SystemUptimeMs: 56305
+2027-01-01 10:47:20 system_app_strictmode (text, 1188 bytes)
+SystemUptimeMs: 101614
 Process: com.android.systemui
-PID: 983
+PID: 999
 UID: 10181
 Frozen: false
 Flags: 0x20c8be0d
 Package: com.android.systemui v35 (15)
 Build: google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys
 System-App: true
-Uptime-Millis: 56304
+Uptime-Millis: 101613
 
 android.os.strictmode.LeakedClosableViolation: A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks. Callsite: ShellTaskOrganizer.onTaskAppeared
 	at android.os.StrictMode$AndroidCloseGuardReporter.report(StrictMode.java:2016)
